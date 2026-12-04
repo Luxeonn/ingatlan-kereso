@@ -112,6 +112,39 @@ const PortalCardFooterActions: FC<{ portal: PortalStatusDto; onOpenImport: () =>
   )
 }
 
+const BOILERPLATE_TECHNICAL_DETAILS = new Set([
+  'Sikeres HTTP 200 válasz',
+  'A lekérdezés 0 találatot eredményezett a keresési kritériumok alapján',
+])
+
+function hasCountBreakdown(portal: PortalStatusDto): boolean {
+  return typeof portal.rawFoundCount === 'number' && (portal.rawFoundCount > 0 || portal.foundCount > 0)
+}
+
+function getStatusLabel(status: string): string {
+  if (status === 'BOT_PROTECTED') return 'Bot-védett'
+  if (status === 'EMPTY') return 'Üres'
+  if (status === 'SPA_FALLBACK') return 'Kliensoldali'
+  if (status === 'SUCCESS') return 'Sikeres'
+  return 'Hiba'
+}
+
+function shouldShowMessage(portal: PortalStatusDto, breakdownVisible: boolean): boolean {
+  if (!portal.message || portal.status === 'BOT_PROTECTED') return false
+  if (!breakdownVisible || portal.status !== 'SUCCESS') return true
+  const msg = portal.message.trim()
+  if (msg.includes('részleges hiba')) return true
+  return !msg.startsWith('Sikeres letöltés') && !msg.startsWith('Adatbázis fallback')
+}
+
+function shouldShowTechnicalDetails(portal: PortalStatusDto): boolean {
+  const details = portal.technicalDetails?.trim()
+  if (!details) return false
+  if (BOILERPLATE_TECHNICAL_DETAILS.has(details)) return false
+  if (portal.message && details === portal.message.trim()) return false
+  return true
+}
+
 const PortalCountBreakdown: FC<{ portal: PortalStatusDto }> = ({ portal: p }) => {
   if (typeof p.rawFoundCount !== 'number') return null
   const raw = p.rawFoundCount
@@ -179,7 +212,10 @@ export const PortalStatusCard: FC<PortalStatusCardProps> = ({ portal: p, onOpenI
   const isBot = p.status === 'BOT_PROTECTED'
   const theme = getStatusTheme(p.status)
   const isHttpOk = typeof p.httpStatusCode === 'number' && p.httpStatusCode >= 200 && p.httpStatusCode < 300
-  const hasRawDelta = typeof p.rawFoundCount === 'number' && p.rawFoundCount !== p.foundCount
+  const showHttpError = typeof p.httpStatusCode === 'number' && !isHttpOk
+  const breakdownVisible = hasCountBreakdown(p)
+  const showMessage = shouldShowMessage(p, breakdownVisible)
+  const showTechDetails = shouldShowTechnicalDetails(p)
 
   return (
     <div
@@ -194,53 +230,43 @@ export const PortalStatusCard: FC<PortalStatusCardProps> = ({ portal: p, onOpenI
           <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', theme.iconBg)}>
             {renderStatusIcon(p.status)}
           </div>
-          <div>
+          <div className="flex flex-wrap items-center gap-2">
             <h4 className="text-sm font-bold text-[#0b1220]">{p.portalName}</h4>
-            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] font-mono text-[#42526b]">
-              <span className="rounded bg-white/75 px-1.5 py-0.5 border border-[var(--border-hairline)]">
-                ID: {p.portalId}
+            {showHttpError && (
+              <span className="rounded px-1.5 py-0.5 text-[11px] font-mono font-semibold border tabular-nums bg-amber-50 text-amber-800 border-amber-200">
+                HTTP {p.httpStatusCode}
               </span>
-              {p.httpStatusCode ? (
-                <span
-                  className={cn(
-                    'rounded px-1.5 py-0.5 font-semibold border tabular-nums',
-                    isHttpOk
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                      : 'bg-amber-50 text-amber-800 border-amber-200',
-                  )}
-                >
-                  HTTP {p.httpStatusCode}
-                </span>
-              ) : null}
-            </div>
+            )}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 tabular-nums">
-          <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-white/75 px-2.5 py-1 text-xs font-medium text-[#42526b]">
+        <div className="flex flex-wrap items-center gap-2.5 tabular-nums">
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-[#42526b]">
             <Clock className="h-3.5 w-3.5 text-[#42526b]" />
             <span>{p.latencyMs} ms</span>
           </span>
-          <span className="inline-flex items-center gap-1 rounded-full border border-[#0071e3]/20 bg-[#0071e3]/10 px-2.5 py-1 text-xs font-bold text-[#005bb5]">
-            <Layers className="h-3.5 w-3.5 text-[#005bb5]" />
-            <span>
-              {hasRawDelta ? `${p.rawFoundCount} letöltve → ${p.foundCount} megjelenítve` : `${p.foundCount} találat`}
+          {!breakdownVisible && p.foundCount > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-[#0071e3]/20 bg-[#0071e3]/10 px-2.5 py-0.5 text-xs font-bold text-[#005bb5]">
+              <Layers className="h-3.5 w-3.5 text-[#005bb5]" />
+              <span>{p.foundCount} találat</span>
             </span>
-          </span>
-          <span
-            className={cn(
-              'rounded-full px-2.5 py-1 text-xs font-bold border uppercase tracking-wide',
-              theme.badge,
-            )}
-          >
-            {p.status}
-          </span>
+          )}
+          {p.status !== 'SUCCESS' && (
+            <span
+              className={cn(
+                'rounded-full px-2.5 py-0.5 text-[11px] font-bold border',
+                theme.badge,
+              )}
+            >
+              {getStatusLabel(p.status)}
+            </span>
+          )}
         </div>
       </div>
 
       <PortalCountBreakdown portal={p} />
 
-      {p.message && !isBot && (
+      {showMessage && (
         <div
           data-testid={`portal-message-${p.portalId}`}
           className={cn('mt-3 flex items-center gap-2 rounded-xl border p-2.5 text-xs font-semibold', theme.messageBox)}
@@ -250,7 +276,7 @@ export const PortalStatusCard: FC<PortalStatusCardProps> = ({ portal: p, onOpenI
         </div>
       )}
 
-      {p.technicalDetails && (
+      {showTechDetails && (
         <div
           data-testid={`portal-tech-details-${p.portalId}`}
           className="mt-2.5 rounded-xl bg-white/60 px-3 py-2 text-[11px] font-mono text-[#42526b] border border-[var(--border-hairline)]"

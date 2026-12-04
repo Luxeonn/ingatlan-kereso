@@ -121,7 +121,7 @@ describe('DiagnosticsModal (#360)', () => {
     expect(useUiStore.getState().isDiagnosticsModalOpen).toBe(false)
   })
 
-  it('renders readable raw/filtered/deduplicated breakdown on portal cards and summary bar', () => {
+  it('renders readable raw/filtered/deduplicated breakdown without duplicate header chips or boilerplate boxes', () => {
     const writeTextMock = vi.fn().mockResolvedValue(undefined)
     Object.assign(navigator, { clipboard: { writeText: writeTextMock } })
 
@@ -138,27 +138,54 @@ describe('DiagnosticsModal (#360)', () => {
               portalName: 'Duna House',
               status: 'SUCCESS',
               latencyMs: 560,
+              httpStatusCode: 200,
               rawFoundCount: 12,
               filteredOutCount: 0,
               deduplicatedCount: 5,
               foundCount: 7,
               message: 'Sikeres letöltés (12 letöltve → 7 megjelenítve)',
+              technicalDetails: 'Sikeres HTTP 200 válasz',
             }),
             createMockPortalStatus({
               portalId: 'ingatlanbazar',
               portalName: 'Ingatlanbazár',
               status: 'SUCCESS',
               latencyMs: 890,
+              httpStatusCode: 200,
               rawFoundCount: 21,
               filteredOutCount: 1,
               deduplicatedCount: 7,
               foundCount: 13,
               message: 'Sikeres letöltés (21 letöltve → 13 megjelenítve)',
+              technicalDetails: 'Sikeres HTTP 200 válasz',
+            }),
+            createMockPortalStatus({
+              portalId: 'jofogas',
+              portalName: 'Jófogás',
+              status: 'FAILED',
+              latencyMs: 310,
+              httpStatusCode: 404,
+              rawFoundCount: 0,
+              filteredOutCount: 0,
+              deduplicatedCount: 0,
+              foundCount: 0,
+              message: 'Az oldal nem található',
+              technicalDetails: 'HTTP 404 Not Found (/nagyhegyes)',
             }),
           ]}
         />
       </QueryClientProvider>,
     )
+
+    const dhCard = screen.getByTestId('portal-status-card-dh')
+    expect(dhCard.textContent).not.toContain('ID: dh')
+    expect(dhCard.textContent).not.toContain('HTTP 200')
+    expect(dhCard.textContent).not.toContain('12 letöltve → 7 megjelenítve')
+    expect(dhCard.textContent).not.toContain('SUCCESS')
+    expect(dhCard.textContent).not.toContain('Sikeres HTTP 200 válasz')
+    expect(screen.queryByTestId('portal-message-dh')).toBeNull()
+    expect(screen.queryByTestId('portal-tech-details-dh')).toBeNull()
+    expect(dhCard.textContent).toContain('560 ms')
 
     const dhBreakdown = screen.getByTestId('portal-breakdown-dh')
     expect(dhBreakdown.textContent).toContain('12 db')
@@ -171,6 +198,13 @@ describe('DiagnosticsModal (#360)', () => {
     expect(ibBreakdown.textContent).toContain('−1 db')
     expect(ibBreakdown.textContent).toContain('−7 db')
     expect(ibBreakdown.textContent).toContain('13 egyedi')
+
+    // Error card preserves HTTP error code, localized status badge, message, and distinct technical details
+    const jofogasCard = screen.getByTestId('portal-status-card-jofogas')
+    expect(jofogasCard.textContent).toContain('HTTP 404')
+    expect(jofogasCard.textContent).toContain('Hiba')
+    expect(screen.getByTestId('portal-message-jofogas').textContent).toContain('Az oldal nem található')
+    expect(screen.getByTestId('portal-tech-details-jofogas').textContent).toContain('HTTP 404 Not Found')
 
     // Top summary reflects combined raw -> displayed
     expect(screen.getByText('33 letöltve → 20 megjelenítve')).toBeTruthy()
