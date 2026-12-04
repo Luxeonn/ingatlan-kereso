@@ -4,8 +4,6 @@ import {
   RotateCcw,
   Home,
   Database,
-  PanelLeftClose,
-  PanelLeftOpen,
   LayoutGrid,
   Star,
   Archive,
@@ -25,8 +23,6 @@ export interface TopNavBarProps {
   analyticsCount?: number
   dashboardTab?: DashboardTab
   listingSubView?: ListingSubView
-  isFiltersCollapsed?: boolean
-  onToggleFilters?: () => void
   onSelectListings?: () => void
   onSelectFavorites?: () => void
   onSelectArchive?: () => void
@@ -172,8 +168,6 @@ export const TopNavBar: FC<TopNavBarProps> = ({
   analyticsCount = 0,
   dashboardTab,
   listingSubView,
-  isFiltersCollapsed,
-  onToggleFilters,
   onSelectListings,
   onSelectFavorites,
   onSelectArchive,
@@ -185,7 +179,6 @@ export const TopNavBar: FC<TopNavBarProps> = ({
 
   const activeDashboardTab = dashboardTab ?? ui.dashboardTab
   const activeListingSubView = listingSubView ?? ui.listingSubView
-  const collapsed = isFiltersCollapsed ?? ui.isFiltersCollapsed
 
   const selectListingView = (subView: ListingSubView, custom?: () => void) => {
     if (custom) {
@@ -252,21 +245,6 @@ export const TopNavBar: FC<TopNavBarProps> = ({
               </span>
             </div>
           </div>
-
-          <button
-            type="button"
-            data-testid="sidebar-toggle-btn"
-            aria-expanded={!collapsed}
-            onClick={() => (onToggleFilters ? onToggleFilters() : ui.setFiltersCollapsed(!collapsed))}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-white/65 px-3 text-xs font-semibold text-[var(--text-secondary)] shadow-xs transition-colors hover:border-[#0071e3]/40 hover:text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
-          >
-            {collapsed ? (
-              <PanelLeftOpen className="h-3.5 w-3.5 text-[#0071e3]" />
-            ) : (
-              <PanelLeftClose className="h-3.5 w-3.5 text-[#0071e3]" />
-            )}
-            <span>{collapsed ? 'Kibontás' : 'Összecsukás'}</span>
-          </button>
         </div>
 
         <NavTabCapsule tabs={tabs} />

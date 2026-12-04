@@ -19,8 +19,6 @@ export interface CollapsedFilterSummaryProps {
   maxArea: number
   portalsCount: number
   onExpand: () => void
-  expandLabel?: string
-  expandAriaLabel?: string
 }
 
 export const CollapsedFilterSummary: FC<CollapsedFilterSummaryProps> = ({
@@ -32,8 +30,6 @@ export const CollapsedFilterSummary: FC<CollapsedFilterSummaryProps> = ({
   maxArea,
   portalsCount,
   onExpand,
-  expandLabel = 'Kibontás',
-  expandAriaLabel,
 }) => (
   <div
     data-testid="collapsed-filter-summary"
@@ -90,13 +86,13 @@ export const CollapsedFilterSummary: FC<CollapsedFilterSummaryProps> = ({
 
     <button
       type="button"
+      data-testid="sidebar-toggle-btn"
       onClick={onExpand}
-      aria-label={expandAriaLabel}
       aria-expanded={false}
       className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#0071e3] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#0077ed] cursor-pointer whitespace-nowrap"
     >
       <SlidersHorizontal className="h-3.5 w-3.5" />
-      <span>{expandLabel}</span>
+      <span>Kibontás</span>
       <ChevronDown className="h-3.5 w-3.5" />
     </button>
   </div>

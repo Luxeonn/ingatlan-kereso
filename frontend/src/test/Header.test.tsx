@@ -37,20 +37,10 @@ describe('TopNavBar layout component', () => {
     expect(screen.getByTestId('tab-analytics').textContent).toContain('Piaci Elemzés')
   })
 
-  it('toggles FilterSidebar collapse state with accessible aria-expanded and labels', () => {
-    const { rerender } = render(<TopNavBar />)
+  it('does not render sidebar collapse toggle in TopNavBar (toggle lives on FilterSidebar)', () => {
+    render(<TopNavBar />)
 
-    const toggleBtn = screen.getByTestId('sidebar-toggle-btn')
-    expect(toggleBtn.getAttribute('aria-expanded')).toBe('true')
-    expect(toggleBtn.textContent).toContain('Összecsukás')
-
-    fireEvent.click(toggleBtn)
-    expect(useUiStore.getState().isFiltersCollapsed).toBe(true)
-
-    rerender(<TopNavBar />)
-    const collapsedToggle = screen.getByTestId('sidebar-toggle-btn')
-    expect(collapsedToggle.getAttribute('aria-expanded')).toBe('false')
-    expect(collapsedToggle.textContent).toContain('Kibontás')
+    expect(screen.queryByTestId('sidebar-toggle-btn')).toBeNull()
   })
 
   it('switches across Találatok, Kedvencek, Archívum, and Piaci Elemzés tabs', () => {

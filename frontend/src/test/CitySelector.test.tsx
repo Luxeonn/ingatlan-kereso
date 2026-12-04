@@ -24,14 +24,12 @@ describe('CitySelector component', () => {
 
     const handleAdd = vi.fn()
     const handleRemove = vi.fn()
-    const handleSet = vi.fn()
 
     render(
       <CitySelector
         selectedCities={['Debrecen']}
         onAddCity={handleAdd}
         onRemoveCity={handleRemove}
-        onSetCities={handleSet}
       />
     )
 
@@ -67,7 +65,6 @@ describe('CitySelector component', () => {
         selectedCities={[]}
         onAddCity={handleAdd}
         onRemoveCity={vi.fn()}
-        onSetCities={vi.fn()}
       />
     )
 
@@ -95,7 +92,6 @@ describe('CitySelector component', () => {
           selectedCities={[]}
           onAddCity={handleAdd}
           onRemoveCity={vi.fn()}
-          onSetCities={vi.fn()}
         />
       </div>,
     )
@@ -143,7 +139,6 @@ describe('CitySelector component', () => {
           selectedCities={[]}
           onAddCity={vi.fn()}
           onRemoveCity={vi.fn()}
-          onSetCities={vi.fn()}
         />
       </div>,
     )

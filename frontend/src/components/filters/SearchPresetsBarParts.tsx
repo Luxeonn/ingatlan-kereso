@@ -146,14 +146,14 @@ export const PresetChip: FC<PresetChipProps> = ({
         onSelect(preset)
       }
     }}
-    className={`group inline-flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-all ${
+    className={`group inline-flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3]/40 ${
       isActive
-        ? 'border-[#0071e3] bg-[#0071e3]/12 text-[#005bb5] ring-1 ring-[#0071e3]/20 shadow-xs'
-        : 'border-[var(--border-color)] bg-white/80 text-[var(--text-primary)] hover:border-[#0071e3]/50 hover:text-[#005bb5] shadow-xs'
+        ? 'border-[#0071e3]/50 bg-[#0071e3]/10 text-[#005bb5] shadow-xs'
+        : 'border-[var(--border-hairline)] bg-white/85 text-[var(--text-primary)] hover:border-[#0071e3]/40 hover:text-[#005bb5]'
     }`}
   >
-    <span className="flex-1 text-center truncate">{preset.name}</span>
-    <div className="flex items-center gap-1.5 border-l border-[var(--border-hairline)] pl-2 opacity-65 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+    <span className="flex-1 text-left truncate">{preset.name}</span>
+    <div className="flex items-center gap-1.5 border-l border-[var(--border-hairline)] pl-2 opacity-70 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
       <button
         type="button"
         onClick={(e) => onStartEdit(e, preset)}

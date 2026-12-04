@@ -6,14 +6,7 @@ import { CollapsedFilterSummary } from './CollapsedFilterSummary'
 import {
   resolveCitiesSummary,
   resolveTypeLabel,
-  type FilterPropertyType,
 } from './filterSummaryHelpers'
-
-export {
-  CollapsedFilterSummary,
-  FilterSidebar,
-  type FilterPropertyType,
-}
 
 interface SearchPanelProps {
   onSearch: () => void
@@ -39,5 +32,5 @@ export const SearchPanel: FC<SearchPanelProps> = ({ onSearch, isLoading }) => {
     )
   }
 
-  return <FilterSidebar onSearch={onSearch} isLoading={isLoading} showCollapseToggle={true} />
+  return <FilterSidebar onSearch={onSearch} isLoading={isLoading} />
 }

@@ -57,11 +57,11 @@ export const NumericStepper: FC<NumericStepperProps> = ({
   }
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1">
       <label className="text-[11px] font-bold text-[var(--text-primary)] truncate">
         {label}
       </label>
-      <div className="flex h-9 items-center overflow-hidden rounded-lg border border-[var(--border-color)] bg-[var(--bg-input)] transition-colors focus-within:border-[#0071e3]">
+      <div className="flex h-8 items-center overflow-hidden rounded-lg border border-[var(--border-color)] bg-[var(--bg-input)] transition-colors focus-within:border-[#0071e3]">
         <button
           type="button"
           onClick={handleDecrement}

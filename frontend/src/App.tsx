@@ -247,8 +247,6 @@ export const App: FC = () => {
         analyticsCount={searchState.rawItems.length}
         dashboardTab={ui.dashboardTab}
         listingSubView={ui.listingSubView}
-        isFiltersCollapsed={ui.isFiltersCollapsed}
-        onToggleFilters={() => ui.setFiltersCollapsed(!ui.isFiltersCollapsed)}
         onSelectListings={() => {
           ui.setDashboardTab('listings')
           ui.setListingSubView('listings')
@@ -269,7 +267,6 @@ export const App: FC = () => {
           <FilterSidebar
             onSearch={handleSearch}
             isLoading={searchState.isLoading}
-            showCollapseToggle={false}
           />
         )}
 
@@ -284,8 +281,6 @@ export const App: FC = () => {
               maxArea={criteria.maxArea}
               portalsCount={criteria.portals.length}
               onExpand={() => ui.setFiltersCollapsed(false)}
-              expandLabel="Szűrők módosítása"
-              expandAriaLabel="Szűrőpanel megnyitása"
             />
           )}
 

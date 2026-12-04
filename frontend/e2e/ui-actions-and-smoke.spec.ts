@@ -156,12 +156,10 @@ test.describe('Ingatlan Kereső - UI Action & Endpoint Smoke Suite', () => {
     const debChip = searchPanel.getByText('Debrecen', { exact: true }).first()
     await expect(debChip).toBeVisible()
 
-    // Click a preset button (Egyetemvárosok or Főbb egyetemvárosok)
-    const uniPresetBtn = searchPanel
-      .getByRole('button', { name: /Egyetemvárosok|Főbb egyetemvárosok/i })
-      .first()
-    await expect(uniPresetBtn).toBeVisible()
-    await uniPresetBtn.click()
+    // Add another city via CitySelector input
+    const cityInput = searchPanel.getByPlaceholder(/Válassz vagy írj be egy várost|További város hozzáadása/i)
+    await cityInput.fill('Szeged')
+    await cityInput.press('Enter')
     await expect(searchPanel.getByText('Szeged', { exact: true }).first()).toBeVisible()
 
     // Property Type Tabs
@@ -188,7 +186,7 @@ test.describe('Ingatlan Kereső - UI Action & Endpoint Smoke Suite', () => {
     await dhToggle.click() // toggle off
     await dhToggle.click() // toggle back on
 
-    // Collapse filter panel via TopNavBar sidebar-toggle-btn and verify summary bar (#157, #535)
+    // Collapse filter panel via FilterSidebar sidebar-toggle-btn and verify summary bar (#157, #535)
     const sidebarToggleBtn = page.getByTestId('sidebar-toggle-btn')
     await expect(sidebarToggleBtn).toHaveAttribute('aria-expanded', 'true')
     await sidebarToggleBtn.click()

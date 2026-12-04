@@ -18,7 +18,6 @@ import { SearchPresetsBar } from './SearchPresetsBar'
 export interface FilterSidebarProps {
   onSearch: () => void
   isLoading: boolean
-  showCollapseToggle?: boolean
 }
 
 function getValidationWarnings(
@@ -49,14 +48,12 @@ function getValidationWarnings(
 export const FilterSidebar: FC<FilterSidebarProps> = ({
   onSearch,
   isLoading,
-  showCollapseToggle = true,
 }) => {
   const {
     criteria,
     lastExecutedCriteriaHash,
     addCity,
     removeCity,
-    setCities,
     setPropertyType,
     setMinPriceMillion,
     setMaxPriceMillion,
@@ -92,33 +89,32 @@ export const FilterSidebar: FC<FilterSidebarProps> = ({
       className="sticky top-[76px] z-20 flex max-h-[calc(100vh-96px)] w-[304px] shrink-0 flex-col overflow-hidden rounded-2xl glass-chrome"
     >
       {/* Part 1: Fixed Header + Search Presets (outside form to prevent nested forms) */}
-      <div className="shrink-0 border-b border-[var(--border-hairline)] px-3.5 py-3">
+      <div className="shrink-0 border-b border-[var(--border-hairline)] px-3 py-2.5">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <SlidersHorizontal className="h-4 w-4 shrink-0 text-[#0071e3]" />
+          <div className="flex items-center gap-1.5 min-w-0">
+            <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-[#0071e3]" />
             <h2 className="truncate text-xs font-extrabold tracking-tight text-[var(--text-primary)]">
               Keresési Paraméterek & Szűrők
             </h2>
           </div>
 
-          {showCollapseToggle && (
-            <button
-              type="button"
-              aria-expanded={!isFiltersCollapsed}
-              onClick={() => setFiltersCollapsed(true)}
-              className="flex shrink-0 items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-white/75 px-2.5 py-1 text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
-            >
-              <span>Összecsukás</span>
-              <ChevronUp className="h-3.5 w-3.5" />
-            </button>
-          )}
+          <button
+            type="button"
+            data-testid="sidebar-toggle-btn"
+            aria-expanded={!isFiltersCollapsed}
+            onClick={() => setFiltersCollapsed(true)}
+            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-[var(--text-secondary)] shadow-xs transition-colors hover:border-[#0071e3]/40 hover:text-[var(--text-primary)] cursor-pointer"
+          >
+            <span>Összecsukás</span>
+            <ChevronUp className="h-3 w-3 text-[#0071e3]" />
+          </button>
         </div>
 
         {isCriteriaDirty && (
-          <div className="mt-2">
+          <div className="mt-1.5">
             <span
               data-testid="dirty-filter-indicator"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--status-warn-bg)] border border-amber-500/30 px-2.5 py-0.5 text-[10px] font-bold text-[var(--status-warn-fg)]"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--status-warn-bg)] border border-amber-500/30 px-2 py-0.5 text-[10px] font-bold text-[var(--status-warn-fg)]"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-[var(--status-warn-fg)]" />
               <span>Szűrők módosultak</span>
@@ -131,25 +127,24 @@ export const FilterSidebar: FC<FilterSidebarProps> = ({
 
       {/* Parts 2 & 3: Scrollable Filter Controls + Sticky Bottom CTA */}
       <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
-        <div className="min-h-0 flex-1 overflow-y-auto space-y-3 px-3.5 py-3">
-          <div className="rounded-xl border border-[var(--border-hairline)] bg-white/55 p-3">
+        <div className="min-h-0 flex-1 overflow-y-auto space-y-2 px-3 py-2.5">
+          <div className="rounded-xl border border-[var(--border-hairline)] bg-white/60 p-2.5">
             <CitySelector
               selectedCities={criteria.cities}
               onAddCity={addCity}
               onRemoveCity={removeCity}
-              onSetCities={setCities}
             />
           </div>
 
-          <div className="rounded-xl border border-[var(--border-hairline)] bg-white/55 p-3">
+          <div className="rounded-xl border border-[var(--border-hairline)] bg-white/60 p-2.5">
             <PropertyTypeTabs
               value={criteria.propertyType || 'haz'}
               onChange={setPropertyType}
             />
           </div>
 
-          <div className="rounded-xl border border-[var(--border-hairline)] bg-white/55 p-3">
-            <div className="grid grid-cols-2 gap-2.5">
+          <div className="rounded-xl border border-[var(--border-hairline)] bg-white/60 p-2.5 space-y-2">
+            <div className="grid grid-cols-2 gap-2">
               <PriceStepper
                 label="Minimális ár"
                 value={criteria.minPriceMillion}
@@ -164,6 +159,8 @@ export const FilterSidebar: FC<FilterSidebarProps> = ({
                 min={0}
                 step={1}
               />
+            </div>
+            <div className="grid grid-cols-2 gap-2 border-t border-[var(--border-hairline)] pt-2">
               <AreaStepper
                 label="Minimális alapterület"
                 value={criteria.minArea}
@@ -181,7 +178,7 @@ export const FilterSidebar: FC<FilterSidebarProps> = ({
             </div>
           </div>
 
-          <div className="rounded-xl border border-[var(--border-hairline)] bg-white/55 p-3">
+          <div className="rounded-xl border border-[var(--border-hairline)] bg-white/60 p-2.5">
             <PortalToggleGroup
               selectedPortals={criteria.portals}
               onToggle={togglePortal}
@@ -191,12 +188,12 @@ export const FilterSidebar: FC<FilterSidebarProps> = ({
         </div>
 
         {/* Part 3: Pinned Bottom CTA */}
-        <div className="shrink-0 space-y-2 border-t border-[var(--border-hairline)] bg-white/60 px-3.5 py-3">
+        <div className="shrink-0 space-y-2 border-t border-[var(--border-hairline)] bg-white/65 px-3 py-2.5">
           {hasValidationErrors && (
             <div
               role="alert"
               data-testid="search-validation-warning"
-              className="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-[var(--status-warn-bg)] px-3 py-2 text-[11px] font-semibold text-[var(--status-warn-fg)]"
+              className="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-[var(--status-warn-bg)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--status-warn-fg)]"
             >
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--status-warn-fg)]" />
               <span>{validationWarnings.join(' ')}</span>
@@ -206,7 +203,7 @@ export const FilterSidebar: FC<FilterSidebarProps> = ({
           <button
             type="submit"
             disabled={isLoading || criteria.portals.length === 0 || hasValidationErrors}
-            className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#0071e3] px-4 text-xs font-bold text-white shadow-sm transition-all duration-150 hover:bg-[#0077ed] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            className="flex h-9 w-full items-center justify-center gap-2 rounded-xl bg-[#0071e3] px-4 text-xs font-bold text-white shadow-sm transition-all duration-150 hover:bg-[#0077ed] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             {isLoading ? (
               <>

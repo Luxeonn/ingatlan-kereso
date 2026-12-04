@@ -11,13 +11,11 @@ import { createPortal } from 'react-dom'
 import { MapPin, X, ChevronDown } from 'lucide-react'
 import { useCities } from '../../hooks/useCities'
 import { useOutsideDismiss } from '../../hooks/useOutsideDismiss'
-import { PresetButtons } from './PresetButtons'
 
 interface CitySelectorProps {
   selectedCities: string[]
   onAddCity: (city: string) => void
   onRemoveCity: (city: string) => void
-  onSetCities: (cities: string[]) => void
 }
 
 interface DropdownPosition {
@@ -45,7 +43,6 @@ export const CitySelector: FC<CitySelectorProps> = ({
   selectedCities,
   onAddCity,
   onRemoveCity,
-  onSetCities,
 }) => {
   const { data: citiesData } = useCities()
   const [query, setQuery] = useState('')
@@ -288,8 +285,6 @@ export const CitySelector: FC<CitySelectorProps> = ({
       </div>
 
       {dropdownNode}
-
-      <PresetButtons onSelectPreset={onSetCities} />
     </div>
   )
 }
