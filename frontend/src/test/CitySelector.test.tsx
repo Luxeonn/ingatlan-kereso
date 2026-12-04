@@ -191,4 +191,48 @@ describe('CitySelector component', () => {
     fireEvent.scroll(scrollContainer)
     expect(screen.queryByTestId('city-selector-dropdown')).toBeNull()
   })
+
+  it('displays only city names sorted in Hungarian ABC order and supports accent-insensitive search', () => {
+    vi.mocked(useCitiesModule.useCities).mockReturnValue({
+      data: {
+        predefined: [
+          { key: 'szeged', name: 'Szeged', county: 'Csongrád-Csanád', description: 'Megyeszékhely' },
+          { key: 'erd', name: 'Érd', county: 'Pest', description: 'Nagyváros' },
+          { key: 'hajduszoboszlo', name: 'Hajdúszoboszló', county: 'Hajdú-Bihar', description: 'Üdülőváros' },
+          { key: 'bekescsaba', name: 'Békéscsaba', county: 'Békés', description: 'Megyeszékhely' },
+          { key: 'budapest', name: 'Budapest', county: 'Pest', description: 'Főváros' },
+        ],
+        presets: {},
+        trackedCities: [{ key: 'hajduszoboszlo', name: 'Hajdúszoboszló', count: 467 }],
+      },
+      isLoading: false,
+      isError: false,
+    } as unknown as ReturnType<typeof useCitiesModule.useCities>)
+
+    render(
+      <CitySelector
+        selectedCities={[]}
+        onAddCity={vi.fn()}
+        onRemoveCity={vi.fn()}
+      />,
+    )
+
+    const input = screen.getByPlaceholderText('Válassz vagy írj be egy várost...')
+    fireEvent.focus(input)
+
+    const dropdown = screen.getByTestId('city-selector-dropdown')
+    const optionTexts = Array.from(dropdown.querySelectorAll('button')).map(
+      (btn) => btn.textContent?.trim() ?? '',
+    )
+    expect(optionTexts).toEqual(['Békéscsaba', 'Budapest', 'Érd', 'Hajdúszoboszló', 'Szeged'])
+    expect(dropdown.textContent).not.toContain('Megyeszékhely')
+    expect(dropdown.textContent).not.toContain('Hajdú-Bihar')
+    expect(dropdown.textContent).not.toContain('467 találat')
+
+    fireEvent.change(input, { target: { value: 'hajdu' } })
+    const filteredTexts = Array.from(
+      screen.getByTestId('city-selector-dropdown').querySelectorAll('button'),
+    ).map((btn) => btn.textContent?.trim() ?? '')
+    expect(filteredTexts).toEqual(['Hajdúszoboszló'])
+  })
 })
