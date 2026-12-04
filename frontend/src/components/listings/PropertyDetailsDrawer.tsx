@@ -174,7 +174,7 @@ export const PropertyDetailsDrawer: FC<PropertyDetailsDrawerProps> = ({
       data-testid="multi-source-drawer"
       data-drawer-component="property-details-drawer"
       className={cn(
-        'mt-3.5 flex flex-col gap-3 rounded-2xl glass-surface p-3.5 transition-all animate-in fade-in-50 duration-200 text-xs',
+        'mt-3.5 flex flex-col gap-3 rounded-2xl glass-surface p-3.5 transition-all duration-200 text-xs',
         className,
       )}
     >

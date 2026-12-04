@@ -15,7 +15,7 @@ import {
 } from '../../utils/formatters'
 import { cn } from '../../utils/cn'
 import { isListingNew } from '../../utils/listingFilters'
-import { isSelectionModifier } from './propertyCardHelpers'
+import { hasQualifyingBargain, isSelectionModifier } from './propertyCardHelpers'
 
 export interface PropertyCardBadgesProps {
   item: IngatlanItem
@@ -124,22 +124,12 @@ function resolveNonBargainMarketLabel(item: IngatlanItem): string | null {
   return pct >= 0 ? `-${Math.round(pct)}% medián` : `+${Math.abs(Math.round(pct))}% medián`
 }
 
-function hasActiveBargainBadge(item: IngatlanItem): boolean {
-  return Boolean(
-    item.isBargain &&
-      (item.referenceSampleSize ?? 0) >= 5 &&
-      item.percentageBelowMedian !== null &&
-      item.percentageBelowMedian !== undefined &&
-      item.percentageBelowMedian > 0,
-  )
-}
-
 export const PropertyCardBadges: FC<PropertyCardBadgesProps> = (props) => {
   const { item } = props
   const spreadInfo = getCrossPortalSpread(item)
   const marketLabel = resolveNonBargainMarketLabel(item)
   const hasPriceDrop = item.priceDelta !== null && item.priceDelta !== undefined && item.priceDelta < 0
-  const showInlineNewPill = isListingNew(item) && hasActiveBargainBadge(item)
+  const showInlineNewPill = isListingNew(item) && hasQualifyingBargain(item)
 
   return (
     <div className="flex items-center justify-between gap-2 min-h-[28px]">

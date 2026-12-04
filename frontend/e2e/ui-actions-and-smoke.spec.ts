@@ -247,7 +247,7 @@ test.describe('Ingatlan Kereső - UI Action & Endpoint Smoke Suite', () => {
 
     // Switch between TopNavBar Favorites and Listings views (#535)
     const listingsPanel = page.getByTestId('listings-panel')
-    await expect(listingsPanel.getByTestId('subview-archive')).toHaveCount(0)
+    await expect(listingsPanel.getByTestId('listings-subview-nav')).toHaveCount(0)
 
     const favoritesTabBtn = headerBar.getByTestId('subview-favorites')
     await expect(favoritesTabBtn).toBeVisible()

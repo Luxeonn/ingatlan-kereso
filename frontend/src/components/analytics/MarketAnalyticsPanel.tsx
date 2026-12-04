@@ -60,7 +60,7 @@ export const MarketAnalyticsPanel: FC<MarketAnalyticsPanelProps> = ({
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-200" data-testid="market-analytics-panel">
+    <div className="space-y-6" data-testid="market-analytics-panel">
       {analytics.totalCount === 0 && (
         <div
           data-testid="market-analytics-empty-state"

@@ -5,7 +5,7 @@ import { getPropertyTypeConfig } from '../../utils/formatters'
 import { BargainBadge } from './BargainBadge'
 import { cn } from '../../utils/cn'
 import { isListingNew } from '../../utils/listingFilters'
-import { isSelectionModifier } from './propertyCardHelpers'
+import { hasQualifyingBargain, isSelectionModifier } from './propertyCardHelpers'
 export { PropertyParametersChips, type PropertyParametersChipsProps } from './PropertyParametersChips'
 export {
   PropertyCardBadges,
@@ -51,16 +51,6 @@ function buildListThumbnailProps(
       }
     },
   }
-}
-
-function hasQualifyingBargain(item: IngatlanItem): boolean {
-  return Boolean(
-    item.isBargain &&
-      (item.referenceSampleSize ?? 0) >= 5 &&
-      item.percentageBelowMedian !== null &&
-      item.percentageBelowMedian !== undefined &&
-      item.percentageBelowMedian > 0,
-  )
 }
 
 interface ThumbnailImageFrameProps {

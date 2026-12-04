@@ -24,7 +24,7 @@ export const GlobalUndoToast: FC<GlobalUndoToastProps> = ({
       aria-live="polite"
       data-testid="undo-hide-toast"
       className={cn(
-        'fixed right-6 z-50 flex items-center gap-3 rounded-2xl glass-elevated px-4 py-3 animate-in fade-in slide-in-from-bottom-5 duration-200 transition-all',
+        'fixed right-6 z-50 flex items-center gap-3 rounded-2xl glass-elevated px-4 py-3 duration-200 transition-all',
         hasSelectedCards ? 'bottom-20' : 'bottom-6',
       )}
     >

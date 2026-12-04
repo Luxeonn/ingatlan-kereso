@@ -39,6 +39,16 @@ export function isSelectionModifier(e?: MouseEvent<HTMLElement>): boolean {
   return Boolean(e && (e.ctrlKey || e.metaKey))
 }
 
+export function hasQualifyingBargain(item: IngatlanItem): boolean {
+  return Boolean(
+    item.isBargain &&
+      (item.referenceSampleSize ?? 0) >= 5 &&
+      item.percentageBelowMedian !== null &&
+      item.percentageBelowMedian !== undefined &&
+      item.percentageBelowMedian > 0,
+  )
+}
+
 export function useCardSelection(url: string | undefined) {
   const { selectedCardUrls, toggleCardSelection } = useUiStore()
   const isSelected = Boolean(url && selectedCardUrls.includes(url))

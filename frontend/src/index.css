@@ -11,8 +11,6 @@
 
   /* Accent & WCAG 2.2 AA Contrast Palette */
   --accent: #0071e3;
-  --accent-hover: #0077ed;
-  --accent-soft: rgba(0, 113, 227, 0.12);
   --text-primary: #0b1220;
   --text-secondary: #42526b;
 
@@ -20,10 +18,7 @@
   --bg-body: #f4f7fb;
   --bg-card: rgba(255, 255, 255, 0.78);
   --bg-surface: var(--glass-surface);
-  --bg-card-hover: rgba(255, 255, 255, 0.92);
   --bg-surface-hover: rgba(255, 255, 255, 0.82);
-  --bg-elevated: var(--glass-elevated);
-  --bg-chrome: var(--glass-chrome);
   --bg-input: rgba(241, 245, 249, 0.84);
   --border-color: rgba(15, 23, 42, 0.10);
   --border-hairline: rgba(15, 23, 42, 0.08);
@@ -50,35 +45,37 @@ body {
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-.glass-chrome {
-  background: var(--glass-chrome);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
-  box-shadow: var(--glass-highlight), 0 8px 28px -12px rgba(11, 18, 32, 0.14);
-}
+@layer components {
+  .glass-chrome {
+    background: var(--glass-chrome);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    box-shadow: var(--glass-highlight), 0 8px 28px -12px rgba(11, 18, 32, 0.14);
+  }
 
-.glass-surface {
-  background: var(--glass-surface);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-highlight), 0 12px 32px -14px rgba(11, 18, 32, 0.12);
-}
+  .glass-surface {
+    background: var(--glass-surface);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-highlight), 0 12px 32px -14px rgba(11, 18, 32, 0.12);
+  }
 
-.glass-elevated {
-  background: var(--glass-elevated);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-highlight), 0 20px 44px -16px rgba(11, 18, 32, 0.22);
-}
+  .glass-elevated {
+    background: var(--glass-elevated);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-highlight), 0 20px 44px -16px rgba(11, 18, 32, 0.22);
+  }
 
-.glass-capsule {
-  background: var(--glass-capsule);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  backdrop-filter: blur(18px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  box-shadow: var(--glass-highlight), 0 4px 16px -6px rgba(11, 18, 32, 0.10);
+  .glass-capsule {
+    background: var(--glass-capsule);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    backdrop-filter: blur(18px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    box-shadow: var(--glass-highlight), 0 4px 16px -6px rgba(11, 18, 32, 0.10);
+  }
 }
 
 .tabular-nums {
@@ -123,11 +120,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after,
-  .animate-shimmer,
-  .animate-in,
-  .animate-pulse,
-  .animate-spin {
+  *::after {
     animation: none !important;
     transition-duration: 0.01ms !important;
   }

@@ -23,7 +23,7 @@ const HoverThumbnailPreview: FC<{
   return (
     <div
       data-testid="bargain-hover-thumbnail"
-      className="pointer-events-none absolute -top-3 right-3 z-30 -translate-y-full w-48 overflow-hidden rounded-2xl glass-elevated p-1.5 animate-in fade-in zoom-in-95 duration-150"
+      className="pointer-events-none absolute -top-3 right-3 z-30 -translate-y-full w-48 overflow-hidden rounded-2xl glass-elevated p-1.5"
     >
       <img
         src={imageUrl}

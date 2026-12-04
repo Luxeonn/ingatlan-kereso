@@ -8,14 +8,14 @@ import { useFilterStore } from '../../store/useFilterStore'
 import { useUiStore } from '../../store/useUiStore'
 import { cn } from '../../utils/cn'
 
-export interface MultiSourceNoticeProps {
+interface MultiSourceNoticeProps {
   itemsCount: number
   totalSourceListingsCount: number
   serverFilteredCount?: number
   medianPricePerSqm?: number | null
 }
 
-export const MultiSourceNotice: FC<MultiSourceNoticeProps> = ({
+const MultiSourceNotice: FC<MultiSourceNoticeProps> = ({
   itemsCount,
   totalSourceListingsCount,
   serverFilteredCount,

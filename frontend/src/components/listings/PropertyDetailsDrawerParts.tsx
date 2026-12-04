@@ -20,7 +20,7 @@ interface SourceThumbnailPreviewProps {
 const SourceThumbnailPreview: FC<SourceThumbnailPreviewProps> = ({ imageUrl, alt, onError }) => (
   <div
     data-testid="source-thumbnail-preview"
-    className="pointer-events-none absolute left-0 bottom-full mb-1.5 z-50 h-[120px] w-[160px] overflow-hidden rounded-xl glass-elevated p-1 animate-in fade-in-0 duration-150"
+    className="pointer-events-none absolute left-0 bottom-full mb-1.5 z-50 h-[120px] w-[160px] overflow-hidden rounded-xl glass-elevated p-1"
   >
     <img
       src={imageUrl}

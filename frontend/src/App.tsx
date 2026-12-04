@@ -76,7 +76,6 @@ interface WorkspaceBodyProps {
   hasSearched: boolean
   medianPricePerSqm: number | undefined
   onTriggerSearch: () => void
-  onSubViewChange: (subView: ListingSubView) => void
   onClearHistory: (() => void) | undefined
 }
 
@@ -92,7 +91,6 @@ const WorkspaceBody: FC<WorkspaceBodyProps> = ({
   hasSearched,
   medianPricePerSqm,
   onTriggerSearch,
-  onSubViewChange,
   onClearHistory,
 }) => {
   if (dashboardTab !== 'listings') {
@@ -144,16 +142,10 @@ const WorkspaceBody: FC<WorkspaceBodyProps> = ({
           items={slice.activeItems}
           rawItems={slice.activeRawItems}
           totalRawCount={slice.activeRawCount}
-          serverFilteredCount={searchState.data?.filteredCount}
-          medianPricePerSqm={medianPricePerSqm}
           sessionViewedUrls={searchState.sessionViewedUrls}
           isLoading={slice.activeLoading}
           hasSearched={hasSearched}
           mode={listingSubView}
-          subView={listingSubView}
-          onSubViewChange={onSubViewChange}
-          searchCount={searchState.rawCount}
-          favoritesCount={searchState.favoritesCount}
           onMarkViewed={searchState.markAsViewed}
           onTriggerSearch={onTriggerSearch}
           onClearHistory={onClearHistory}
@@ -319,7 +311,6 @@ export const App: FC = () => {
             hasSearched={hasSearched}
             medianPricePerSqm={medianPricePerSqm}
             onTriggerSearch={handleSearch}
-            onSubViewChange={ui.setListingSubView}
             onClearHistory={clearHistoryFn}
           />
         </main>

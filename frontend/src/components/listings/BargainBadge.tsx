@@ -75,7 +75,7 @@ const BargainPopover: React.FC<BargainPopoverProps> = ({
     aria-label="Alkalmi vétel részletei"
     data-testid="bargain-popover"
     onClick={(e) => e.stopPropagation()}
-    className="absolute top-full left-0 mt-1.5 z-50 w-72 max-w-[calc(100vw-2.5rem)] rounded-2xl border border-emerald-500/30 glass-elevated p-3.5 text-[#0b1220] animate-in fade-in zoom-in-95 duration-150"
+    className="absolute top-full left-0 mt-1.5 z-50 w-72 max-w-[calc(100vw-2.5rem)] rounded-2xl border border-emerald-500/30 glass-elevated p-3.5 text-[#0b1220]"
   >
     <div className="flex items-center justify-between pb-2 mb-2 border-b border-[var(--border-hairline)]">
       <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--status-bargain-fg)]">
@@ -196,7 +196,7 @@ export const BargainBadge: React.FC<BargainBadgeProps> = ({
         <span>Alkalmi vétel</span>
         <span
           data-testid="bargain-discount-pill"
-          className="ml-0.5 rounded bg-emerald-500/20 px-1 py-0.2 text-[10px] font-extrabold text-[var(--status-bargain-fg)]"
+          className="ml-0.5 rounded bg-emerald-500/20 px-1 py-0.5 text-[10px] font-extrabold text-[var(--status-bargain-fg)]"
         >
           -{roundedPct}%
         </span>

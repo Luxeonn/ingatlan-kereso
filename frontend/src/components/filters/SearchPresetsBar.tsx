@@ -190,7 +190,7 @@ export const SearchPresetsBar: FC<SearchPresetsBarProps> = ({ onSearch }) => {
             Keresési sablonok
           </span>
           {presets.length > 0 && (
-            <span className="rounded-full border border-[var(--border-hairline)] bg-white/85 px-1.5 py-0.2 text-[10px] font-bold text-[var(--text-secondary)] tabular-nums">
+            <span className="rounded-full border border-[var(--border-hairline)] bg-white/85 px-1.5 py-0.5 text-[10px] font-bold text-[var(--text-secondary)] tabular-nums">
               {presets.length}
             </span>
           )}

@@ -147,7 +147,7 @@ export const IngatlanComImportModal: FC<IngatlanComImportModalProps> = ({
       onClick={(e) => {
         if (e.target === e.currentTarget) closeModal()
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b1220]/25 p-4 backdrop-blur-sm animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b1220]/25 p-4 backdrop-blur-sm"
     >
       <div
         ref={panelRef}

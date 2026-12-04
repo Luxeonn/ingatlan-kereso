@@ -34,7 +34,7 @@ export const CategoryHelpPopover: FC = () => {
         <div
           role="tooltip"
           data-testid="category-help-popover"
-          className="absolute right-0 top-full mt-2 z-40 w-96 rounded-2xl glass-elevated p-4 text-xs space-y-2.5 animate-in fade-in zoom-in-95 duration-150"
+          className="absolute right-0 top-full mt-2 z-40 w-96 rounded-2xl glass-elevated p-4 text-xs space-y-2.5"
         >
           <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-2">
             <h4 className="font-bold text-[var(--text-primary)] flex items-center gap-1.5">

@@ -81,7 +81,7 @@ const TableTitleLocationCell: FC<{ item: IngatlanItem; onOpenExternal: () => voi
         <span>{item.city}</span>
         {hasDistinctLocation && <span className="truncate">· {item.location}</span>}
         {item.portal && (
-          <span className="rounded-full border border-[var(--border-hairline)] bg-white/75 px-1.5 py-0.2 text-[10px] text-[#0b1220]">
+          <span className="rounded-full border border-[var(--border-hairline)] bg-white/75 px-1.5 py-0.5 text-[10px] text-[#0b1220]">
             {item.portal}
           </span>
         )}

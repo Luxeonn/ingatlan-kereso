@@ -16,7 +16,7 @@
 flowchart TD
     subgraph UI ["Frontend Client (React 19 SPA)"]
         SPA["React 19 + TypeScript + Tailwind SPA\n(Zustand Stores, TanStack Query Cache)"]
-        Panels["Decoupled Views:\nSearchPanel | ListingsPanel | MarketAnalyticsPanel | Modals"]
+        Panels["Decoupled Views:\nTopNavBar | FilterSidebar | ListingsPanel | MarketAnalyticsPanel | Modals"]
         Cards["PropertyCard with:\nPropertyTypeBadge, Multi-Source Drawer, BargainBadge, QualityScoreShield"]
         SPA --> Panels --> Cards
     end
@@ -315,16 +315,17 @@ Evaluates every listing on a 0–100 quality scale using 10 deterministic rules:
 ### 6.1 Client Technology Stack
 - **Framework**: React 19.0.0 (Functional components, React Hooks).
 - **Language**: TypeScript 5.9.3 (Strict type checking, `noEmit: true`).
-- **Styling**: Tailwind CSS v4.3.3 with PostCSS and custom dark/light theme tokens.
-- **Icons & Charts**: `lucide-react` (^1.72.0), `recharts` (^3.10.1).
-- **Build Tool**: Vite ^8.3.8 with `@vitejs/plugin-react` and `vite-plugin-compression2` (Gzip pre-compression).
-- **Testing**: Vitest ^5.1.0 with JSDOM and Playwright ^1.65.0 for E2E.
+- **Styling**: Tailwind CSS v4.3.3 with PostCSS and light-only Apple Liquid Glass material tokens (`@layer components`).
+- **Icons & Charts**: `lucide-react` (^1.81.0), `recharts` (^3.11.1).
+- **Build Tool**: Vite ^8.4.0 with `@vitejs/plugin-react` and `vite-plugin-compression2` (Gzip pre-compression).
+- **Testing**: Vitest ^5.1.2 with JSDOM and Playwright ^1.65.1 for E2E.
 
 ### 6.2 Decoupled View Components & Shared Primitives
 The UI is decomposed into distinct, single-responsibility panel views and reusable primitives, avoiding monolithic "god components" and redundant pass-through wrappers:
-- `SearchPanel` & `SearchPresetsBar`: Search parameters, city presets, saved search presets, property type tabs, and `AreaStepper` / `PriceStepper` backed by the shared `NumericStepper` primitive.
-- `ListingsPanel`: Results grid/list views, sort selector (`SORT_OPTIONS` in `useFilterStore`), `BulkActionBar` (hide/view + Ctrl+click manual merge via `useDedupActions`), pagination, and empty/loading states.
-- `MarketAnalyticsPanel`: Autonomous analytics view featuring 6 KPI summary cards, price/sqm distribution histograms (`buildHistogramBins`), city comparison charts, and a paginated price-drop table.
+- `TopNavBar`: Sticky 3-zone Liquid Glass navigation header (`Találatok`, `Kedvencek`, `Archívum`, `Piaci Elemzés`), DB telemetry, reset, and portal diagnostics trigger.
+- `FilterSidebar`, `CollapsedFilterSummary` & `SearchPresetsBar`: Collapsible desktop filter sidebar with city selector, saved search presets, property type tabs, and `AreaStepper` / `PriceStepper` backed by the shared `NumericStepper` primitive.
+- `ListingsPanel`: Results grid/list/table views, sort selector (`SORT_OPTIONS` in `useFilterStore`), `BulkActionBar` (hide/view + Ctrl+click manual merge via `useDedupActions`), pagination, and empty/loading states.
+- `MarketAnalyticsPanel`: Autonomous analytics view featuring KPI summary cards, price/sqm distribution histograms (`buildHistogramBins`), city comparison charts, and a price-drop/bargain hunter suite.
 - `DiagnosticsModal` & `IngatlanComImportModal`: Portal status diagnostics and manual Ingatlan.com HTML import workflow.
 - **OpenAPI Schema Derivation & Shared Domain Utilities**: Frontend DTO types (`types/property.ts`, `types/api.ts`, `types/portal.ts`) derive directly from `generated-api.ts` (`components['schemas']`). Shared domain calculations (`getEffectivePrice`, `getEffectiveSqmPrice`, `clampQualityScore`, `getQualityConfig`, `normalizePortalKey`, `PORTAL_CHIPS`, and `openExternalUrl`) live in `utils/formatters.ts`.
 
@@ -369,7 +370,7 @@ The UI is decomposed into distinct, single-responsibility panel views and reusab
 | **Property Categorization** | Free-form portal string strings | **Canonical `PropertyType` Enum & Deterministic `ListingNormalizer`** | Standardized search, filtering, and statistical aggregations across heterogeneous portal vocabularies. |
 | **Market Analytics** | Naive arithmetic averages | **Median $Ft/m^2$ with Area Separation & Bargain Hunter Engine** | Mitigated luxury outlier skew, separated plot prices from living area, and highlighted genuine deals. |
 | **Data Quality & Anomalies** | Unfiltered scraper ingestion | **Rule-Based `DataQualityEngine` (0-100) & Outlier Exclusion** | Quarantines parser errors, unrealistic prices, and suspicious listings from polluting market statistics. |
-| **Frontend Page Architecture** | Monolithic `App.tsx` layout | **Decoupled `SearchPanel`, `ListingsPanel`, `MarketAnalyticsPanel`** | Clean separation of concerns, independent testing, and state preservation across tab switches. |
+| **Frontend Page Architecture** | Monolithic `App.tsx` layout | **Decoupled `TopNavBar`, `FilterSidebar`, `ListingsPanel`, `MarketAnalyticsPanel`** | Clean separation of concerns, independent testing, and state preservation across tab switches. |
 | **SQLite (WAL mode)** | SQLite via JDBC with WAL mode and HikariCP | **Spring Data JPA on Embedded H2 (dev) / PostgreSQL 17 (prod)** | Eliminated native C-library dependencies, aligned SQL semantics between dev and prod, enabled native JPA repositories. |
 | **Nitrite NoSQL DB** | Nitrite document store (`data/ingatlanok_nosql.db`) | **Completely Removed** | Eliminated file locking bugs in parallel tests and lack of transactional relational safety. |
 | **Maven (`mvn`, `pom.xml`)** | Mentioned in legacy commands and scripts | **Gradle 9.9.1 Kotlin DSL (`build.gradle.kts`)** | Single unified build tool with fast incremental builds. |

@@ -1,17 +1,14 @@
 import type { CanonicalPropertyType } from '../../types/property'
 
-export type FilterPropertyType = CanonicalPropertyType | 'lakas' | 'haz' | 'telek'
+type NormalizedPropertyTypeKey = Lowercase<CanonicalPropertyType>
 
-const PROPERTY_TYPE_LABELS: Record<FilterPropertyType, string> = {
-  HAZ: 'Családi ház',
-  LAKAS: 'Lakás',
-  TELEK: 'Telek',
-  GARAZS: 'Garázs',
-  IPARI_KERESKEDELMI: 'Ipari / Kereskedelmi',
-  EGYEB_ISMERETLEN: 'Egyéb',
+const PROPERTY_TYPE_LABELS: Record<NormalizedPropertyTypeKey, string> = {
   haz: 'Családi ház',
   lakas: 'Lakás',
   telek: 'Telek',
+  garazs: 'Garázs',
+  ipari_kereskedelmi: 'Ipari / Kereskedelmi',
+  egyeb_ismeretlen: 'Egyéb',
 }
 
 export function resolveCitiesSummary(cities?: string[], defaultCity?: string): string {
@@ -20,9 +17,9 @@ export function resolveCitiesSummary(cities?: string[], defaultCity?: string): s
 }
 
 export function resolveTypeLabel(propertyType?: string): string {
-  const key = (propertyType || 'haz').toLowerCase()
+  const key = (propertyType || 'haz').trim().toLowerCase()
   if (Object.prototype.hasOwnProperty.call(PROPERTY_TYPE_LABELS, key)) {
-    return PROPERTY_TYPE_LABELS[key as FilterPropertyType]
+    return PROPERTY_TYPE_LABELS[key as NormalizedPropertyTypeKey]
   }
   return propertyType || 'Családi ház'
 }

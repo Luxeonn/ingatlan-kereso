@@ -8,16 +8,11 @@ export interface ListingsPanelProps {
   items: IngatlanItem[]
   rawItems?: IngatlanItem[]
   totalRawCount: number
-  serverFilteredCount?: number
-  medianPricePerSqm?: number | null
   sessionViewedUrls?: ReadonlySet<string>
   isLoading: boolean
   hasSearched: boolean
   mode?: ListingSubView
   subView?: ListingSubView
-  onSubViewChange?: (subView: ListingSubView) => void
-  searchCount?: number
-  favoritesCount?: number
   onMarkViewed: (url: string) => void
   onHide?: (item: IngatlanItem) => void
   onRestore?: (item: IngatlanItem) => void
@@ -37,16 +32,11 @@ export const ListingsPanel: FC<ListingsPanelProps> = ({
   items,
   rawItems,
   totalRawCount,
-  serverFilteredCount: _serverFilteredCount,
-  medianPricePerSqm: _medianPricePerSqm,
   sessionViewedUrls,
   isLoading,
   hasSearched,
   mode,
   subView,
-  onSubViewChange: _onSubViewChange,
-  searchCount: _searchCount,
-  favoritesCount: _favoritesCount,
   onMarkViewed,
   onHide,
   onRestore,

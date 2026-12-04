@@ -2,7 +2,9 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent, within, act } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BulkActionBar } from '../components/listings/BulkActionBar'
-import { SearchPanel } from '../components/filters/SearchPanel'
+import { FilterSidebar } from '../components/filters/FilterSidebar'
+import { CollapsedFilterSummary } from '../components/filters/CollapsedFilterSummary'
+import { resolveCitiesSummary, resolveTypeLabel } from '../components/filters/filterSummaryHelpers'
 import { DiagnosticsModal } from '../components/modals/DiagnosticsModal'
 import { filterAndSortItems } from '../hooks/useSearch'
 import { useFilterStore } from '../store/useFilterStore'
@@ -139,31 +141,41 @@ describe('UI Completeness (#157, #202, #227)', () => {
     expect(handleClear).toHaveBeenCalledTimes(1)
   })
 
-  it('renders collapsed summary bar in SearchPanel and does not include results filters in SearchPanel (#157, #202, #227, #303)', () => {
+  it('renders FilterSidebar without results filters and displays CollapsedFilterSummary when collapsed (#157, #202, #227, #303)', () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     })
 
-    const { rerender } = render(
+    const { unmount } = render(
       <QueryClientProvider client={queryClient}>
-        <SearchPanel onSearch={() => {}} isLoading={false} />
+        <FilterSidebar onSearch={() => {}} isLoading={false} />
       </QueryClientProvider>,
     )
 
-    // OnlyNew and NewConstruction were moved out of SearchPanel to BulkActionBar (#303)
+    // OnlyNew and NewConstruction were moved out of FilterSidebar to BulkActionBar (#303)
     expect(screen.queryByText(/Csak új találatok/i)).toBeNull()
     expect(screen.queryByText(/Csak új építésű/i)).toBeNull()
-    // Sort and ExcludeViewed were moved out of SearchPanel (#227)
+    // Sort and ExcludeViewed were moved out of FilterSidebar (#227)
     expect(screen.queryByText('Megtekintettek rejtése')).toBeNull()
 
-    // Collapse the panel and verify summary bar (#157)
+    // Collapse the sidebar and verify state + collapsed summary bar (#157)
     const collapseBtn = screen.getByRole('button', { name: /Összecsukás/i })
     fireEvent.click(collapseBtn)
+    expect(useUiStore.getState().isFiltersCollapsed).toBe(true)
+    unmount()
 
-    rerender(
-      <QueryClientProvider client={queryClient}>
-        <SearchPanel onSearch={() => {}} isLoading={false} />
-      </QueryClientProvider>,
+    const { criteria } = useFilterStore.getState()
+    render(
+      <CollapsedFilterSummary
+        citiesSummary={resolveCitiesSummary(criteria.cities, criteria.city)}
+        typeLabel={resolveTypeLabel(criteria.propertyType)}
+        minPriceMillion={criteria.minPriceMillion}
+        maxPriceMillion={criteria.maxPriceMillion}
+        minArea={criteria.minArea}
+        maxArea={criteria.maxArea}
+        portalsCount={criteria.portals.length}
+        onExpand={() => useUiStore.getState().setFiltersCollapsed(false)}
+      />,
     )
 
     const summary = screen.getByTestId('collapsed-filter-summary')
@@ -269,7 +281,7 @@ describe('UI Completeness (#157, #202, #227)', () => {
 
     render(
       <QueryClientProvider client={queryClient}>
-        <SearchPanel onSearch={handleSearch} isLoading={false} />
+        <FilterSidebar onSearch={handleSearch} isLoading={false} />
       </QueryClientProvider>,
     )
 

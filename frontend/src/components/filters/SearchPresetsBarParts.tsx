@@ -29,7 +29,7 @@ export const PresetFeedbackBanners: FC<PresetFeedbackBannersProps> = ({
         <div
           role="status"
           data-testid="preset-success-banner"
-          className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 animate-in fade-in duration-150"
+          className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700"
         >
           <Check className="h-3 w-3 shrink-0" />
           <span>{successMessage}</span>
@@ -48,7 +48,7 @@ export const PresetFeedbackBanners: FC<PresetFeedbackBannersProps> = ({
         <div
           role="alert"
           data-testid="preset-error-banner"
-          className="inline-flex items-center gap-1 rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-xs font-medium text-rose-700 animate-in fade-in duration-150"
+          className="inline-flex items-center gap-1 rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-xs font-medium text-rose-700"
         >
           <AlertCircle className="h-3 w-3 shrink-0" />
           <span>{errorMessage}</span>

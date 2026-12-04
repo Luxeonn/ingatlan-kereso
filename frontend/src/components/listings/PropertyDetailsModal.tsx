@@ -114,7 +114,7 @@ export const PropertyDetailsModal: FC<PropertyDetailsModalProps> = ({
           onClose()
         }
       }}
-      className="fixed inset-0 z-50 flex items-stretch justify-end bg-[#0b1220]/25 backdrop-blur-sm animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-stretch justify-end bg-[#0b1220]/25 backdrop-blur-sm"
     >
       <div
         ref={modalPanelRef}
@@ -123,7 +123,7 @@ export const PropertyDetailsModal: FC<PropertyDetailsModalProps> = ({
         aria-label={`Ingatlan részletei: ${item.title || 'Ingatlan hirdetés'}`}
         data-testid="property-details-modal"
         onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-[480px] max-w-full flex-col overflow-hidden glass-elevated border-l border-[var(--glass-border)] animate-in slide-in-from-right duration-150"
+        className="flex h-full w-[480px] max-w-full flex-col overflow-hidden glass-elevated border-l border-[var(--glass-border)]"
       >
         <div className="flex items-start justify-between gap-3 border-b border-[var(--border-hairline)] glass-chrome px-5 py-4">
           <PropertyModalHeaderSummary item={item} priceLabel={priceLabel} sqmPrice={sqmPrice} />
