@@ -137,7 +137,6 @@ const PropertyCardContent: FC<PropertyCardContentProps> = ({
     <div className={cn('flex flex-col gap-2 min-w-0', viewMode === 'list' ? 'flex-1' : '')}>
       <PropertyCardBadges
         item={item}
-        sourcesCount={sourcesCount}
         isDrawerOpen={isDrawerOpen}
         isStarred={isStarred}
         onToggleDrawer={onToggleDrawer}

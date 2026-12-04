@@ -550,7 +550,7 @@ async function runDesktopGeometryPass(page: Page, vp: ViewportSpec): Promise<voi
   await undoToast.getByRole('button', { name: /Visszavonás/i }).click()
   await page.getByTestId('clear-selection-button').click()
 
-  await page.getByTestId('sources-count-badge').first().click()
+  await page.locator('[data-testid="property-card"][data-multisource="true"]').first().getByTestId('details-button').click()
   const drawerModal = page.getByTestId('property-details-modal')
   await expect(drawerModal).toBeVisible()
   const drawerBox = await drawerModal.boundingBox()
@@ -860,7 +860,7 @@ test.describe('Ingatlan Kereső #535 - Opaque-Box Parity (Tiers 1-4) & Visual/Ge
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('bargain-popover')).toHaveCount(0)
 
-    await page.getByTestId('sources-count-badge').first().click()
+    await page.locator('[data-testid="property-card"][data-multisource="true"]').first().getByTestId('details-button').click()
     const detailsModal = page.getByTestId('property-details-modal')
     await expect(detailsModal).toBeVisible()
     await expect(detailsModal.getByTestId('sources-list-section')).toBeVisible()

@@ -19,7 +19,6 @@ import { hasQualifyingBargain, isSelectionModifier } from './propertyCardHelpers
 
 export interface PropertyCardBadgesProps {
   item: IngatlanItem
-  sourcesCount: number
   isDrawerOpen: boolean
   isStarred: boolean
   onToggleDrawer: () => void
@@ -30,7 +29,6 @@ export interface PropertyCardBadgesProps {
 
 const PropertyActionButtons: FC<PropertyCardBadgesProps> = ({
   item,
-  sourcesCount,
   isDrawerOpen,
   isStarred,
   onToggleDrawer,
@@ -39,30 +37,28 @@ const PropertyActionButtons: FC<PropertyCardBadgesProps> = ({
   onRestore,
 }) => (
   <div className="flex shrink-0 items-center gap-1.5 ml-auto">
-    {sourcesCount <= 1 && (
-      <button
-        type="button"
-        aria-expanded={isDrawerOpen}
-        aria-controls={`drawer-${item.id}`}
-        aria-label="Részletek és források megjelenítése"
-        title="Részletek és források"
-        data-testid="details-button"
-        onClick={(e) => {
-          if (isSelectionModifier(e)) return
-          e.stopPropagation()
-          onToggleDrawer()
-        }}
-        className={cn(
-          'flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer tabular-nums',
-          isDrawerOpen
-            ? 'border-[#0071e3]/40 bg-[#0071e3]/12 text-[var(--status-info-fg)] shadow-sm'
-            : 'border-[var(--border-hairline)] bg-white/75 text-[#42526b] hover:text-[var(--status-info-fg)] hover:border-[#0071e3]/35',
-        )}
-      >
-        <Info className="h-3.5 w-3.5" aria-hidden="true" />
-        <span className="text-[11px]">Részletek</span>
-      </button>
-    )}
+    <button
+      type="button"
+      aria-expanded={isDrawerOpen}
+      aria-controls={`drawer-${item.id}`}
+      aria-label="Részletek és források megjelenítése"
+      title="Részletek és források"
+      data-testid="details-button"
+      onClick={(e) => {
+        if (isSelectionModifier(e)) return
+        e.stopPropagation()
+        onToggleDrawer()
+      }}
+      className={cn(
+        'flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer tabular-nums',
+        isDrawerOpen
+          ? 'border-[#0071e3]/40 bg-[#0071e3]/12 text-[var(--status-info-fg)] shadow-sm'
+          : 'border-[var(--border-hairline)] bg-white/75 text-[#42526b] hover:text-[var(--status-info-fg)] hover:border-[#0071e3]/35',
+      )}
+    >
+      <Info className="h-3.5 w-3.5" aria-hidden="true" />
+      <span className="text-[11px]">Részletek</span>
+    </button>
 
     <button
       type="button"

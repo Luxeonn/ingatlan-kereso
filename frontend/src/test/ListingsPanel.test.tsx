@@ -172,8 +172,9 @@ describe('ListingsPanel component (#264)', () => {
       />,
     )
 
-    const detailsBtn = screen.getByTestId('details-button')
-    fireEvent.click(detailsBtn)
+    const gridDetailsButtons = screen.getAllByTestId('details-button')
+    expect(gridDetailsButtons).toHaveLength(2)
+    fireEvent.click(gridDetailsButtons[0]!)
 
     expect(screen.getByTestId('property-details-modal')).toBeTruthy()
     const cardsInGrid = screen.getAllByTestId('property-card')
@@ -187,7 +188,9 @@ describe('ListingsPanel component (#264)', () => {
     fireEvent.click(listToggleBtn)
     expect(useUiStore.getState().viewMode).toBe('list')
 
-    fireEvent.click(screen.getByTestId('details-button'))
+    const listDetailsButtons = screen.getAllByTestId('details-button')
+    expect(listDetailsButtons).toHaveLength(2)
+    fireEvent.click(listDetailsButtons[0]!)
     expect(screen.queryByTestId('property-details-modal')).toBeNull()
     const cardsInList = screen.getAllByTestId('property-card')
     const drawerInList = screen.getByTestId('multi-source-drawer')

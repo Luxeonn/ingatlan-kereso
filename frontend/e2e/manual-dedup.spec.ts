@@ -121,8 +121,8 @@ test.describe('Manual Dedup Overrides E2E (#461)', () => {
     await page.getByRole('button', { name: /Ingatlanok Keresése/i }).click()
     await expect(page.getByTestId('property-card')).toHaveCount(1)
 
-    // Open drawer and split source
-    await page.getByTestId('sources-count-badge').click()
+    // Open drawer via always-visible Részletek button and split source
+    await page.getByTestId('details-button').click()
     await page.getByTestId('split-source-button').first().click()
     await page.getByTestId('confirm-split-button').click()
 
