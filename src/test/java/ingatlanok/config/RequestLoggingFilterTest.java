@@ -1,11 +1,18 @@
 package ingatlanok.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.concurrent.atomic.AtomicReference;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -47,5 +54,46 @@ class RequestLoggingFilterTest {
       assertEquals("fail", expected.getMessage());
     }
     assertNull(MDC.get(RequestLoggingFilter.MDC_KEY));
+  }
+
+  @Test
+  void suppressesRoutineLogsForHealthyStatusProbesButLogsErrorsAndNormalRequests() throws Exception {
+    Logger logger = (Logger) LoggerFactory.getLogger(RequestLoggingFilter.class);
+    Level previousLevel = logger.getLevel();
+    logger.setLevel(Level.INFO);
+    ListAppender<ILoggingEvent> appender = new ListAppender<>();
+    appender.start();
+    logger.addAppender(appender);
+    try {
+      MockHttpServletResponse okStatusResponse = new MockHttpServletResponse();
+      filter.doFilter(
+          new MockHttpServletRequest("GET", "/api/status"),
+          okStatusResponse,
+          (req, res) -> okStatusResponse.setStatus(200));
+      assertNotNull(okStatusResponse.getHeader(RequestLoggingFilter.HEADER));
+      assertTrue(appender.list.isEmpty(), "Healthy GET /api/status should not emit INFO logs");
+
+      MockHttpServletResponse errStatusResponse = new MockHttpServletResponse();
+      filter.doFilter(
+          new MockHttpServletRequest("GET", "/api/status"),
+          errStatusResponse,
+          (req, res) -> errStatusResponse.setStatus(500));
+      assertEquals(1, appender.list.size());
+      assertEquals(Level.WARN, appender.list.getFirst().getLevel());
+      assertTrue(appender.list.getFirst().getFormattedMessage().contains("GET /api/status -> 500"));
+
+      appender.list.clear();
+      MockHttpServletResponse searchResponse = new MockHttpServletResponse();
+      filter.doFilter(
+          new MockHttpServletRequest("POST", "/api/search"),
+          searchResponse,
+          (req, res) -> searchResponse.setStatus(200));
+      assertEquals(2, appender.list.size());
+      assertEquals(Level.INFO, appender.list.get(0).getLevel());
+      assertEquals(Level.INFO, appender.list.get(1).getLevel());
+    } finally {
+      logger.detachAppender(appender);
+      logger.setLevel(previousLevel);
+    }
   }
 }

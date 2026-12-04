@@ -36,6 +36,11 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
     return UUID.randomUUID().toString().replace("-", "").substring(0, 16);
   }
 
+  static boolean isHealthProbe(HttpServletRequest request) {
+    return "GET".equalsIgnoreCase(request.getMethod())
+        && "/api/status".equals(request.getRequestURI());
+  }
+
   @Override
   protected void doFilterInternal(
       HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -44,16 +49,29 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
     MDC.put(MDC_KEY, cid);
     response.setHeader(HEADER, cid);
     long start = System.nanoTime();
-    log.info("Kérés: {} {}", request.getMethod(), request.getRequestURI());
+    boolean quiet = isHealthProbe(request);
+    if (!quiet) {
+      log.info("Kérés: {} {}", request.getMethod(), request.getRequestURI());
+    }
     try {
       filterChain.doFilter(request, response);
     } finally {
-      log.info(
-          "Válasz: {} {} -> {} ({} ms)",
-          request.getMethod(),
-          request.getRequestURI(),
-          response.getStatus(),
-          (System.nanoTime() - start) / 1_000_000);
+      long elapsedMs = (System.nanoTime() - start) / 1_000_000;
+      if (!quiet) {
+        log.info(
+            "Válasz: {} {} -> {} ({} ms)",
+            request.getMethod(),
+            request.getRequestURI(),
+            response.getStatus(),
+            elapsedMs);
+      } else if (response.getStatus() >= 400) {
+        log.warn(
+            "Válasz: {} {} -> {} ({} ms)",
+            request.getMethod(),
+            request.getRequestURI(),
+            response.getStatus(),
+            elapsedMs);
+      }
       MDC.remove(MDC_KEY);
     }
   }
