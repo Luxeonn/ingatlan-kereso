@@ -428,10 +428,16 @@ describe('PropertyCard component (#270)', () => {
     // 1. Open modal in grid view
     fireEvent.click(triggerBtn)
 
+    const backdrop = screen.getByTestId('property-details-modal-backdrop')
+    expect(backdrop.className).toContain('items-center')
+    expect(backdrop.className).toContain('justify-center')
+
     const modal = screen.getByTestId('property-details-modal')
     expect(modal).toBeTruthy()
     expect(modal.getAttribute('role')).toBe('dialog')
     expect(modal.getAttribute('aria-modal')).toBe('true')
+    expect(modal.className).toContain('rounded-2xl')
+    expect(modal.textContent).not.toContain('Side-Peek Inspector')
 
     // AC1: Drawer is rendered inside the portal modal, NOT inside the card container (preventing grid row height stretch)
     const drawer = screen.getByTestId('multi-source-drawer')

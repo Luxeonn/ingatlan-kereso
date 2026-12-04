@@ -45,11 +45,6 @@ const PropertyModalHeaderSummary: FC<PropertyModalHeaderSummaryProps> = ({
 
   return (
     <div className="min-w-0 flex-1 space-y-1.5 tabular-nums">
-      <div className="flex items-center gap-2">
-        <span className="rounded-full border border-[#0071e3]/30 bg-[#0071e3]/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#005bb5]">
-          Side-Peek Inspector
-        </span>
-      </div>
       <h3
         className="text-base font-bold text-[#0b1220] line-clamp-2"
         title={item.title}
@@ -114,7 +109,7 @@ export const PropertyDetailsModal: FC<PropertyDetailsModalProps> = ({
           onClose()
         }
       }}
-      className="fixed inset-0 z-50 flex items-stretch justify-end bg-[#0b1220]/25 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b1220]/25 p-4 backdrop-blur-sm"
     >
       <div
         ref={modalPanelRef}
@@ -123,7 +118,7 @@ export const PropertyDetailsModal: FC<PropertyDetailsModalProps> = ({
         aria-label={`Ingatlan részletei: ${item.title || 'Ingatlan hirdetés'}`}
         data-testid="property-details-modal"
         onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-[480px] max-w-full flex-col overflow-hidden glass-elevated border-l border-[var(--glass-border)]"
+        className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl glass-elevated shadow-2xl"
       >
         <div className="flex items-start justify-between gap-3 border-b border-[var(--border-hairline)] glass-chrome px-5 py-4">
           <PropertyModalHeaderSummary item={item} priceLabel={priceLabel} sqmPrice={sqmPrice} />
