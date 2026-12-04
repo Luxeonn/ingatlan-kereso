@@ -385,15 +385,15 @@ To safeguard the quality and integrity of changes, the repository enforces a str
 
 ### 10.1 Review Risk Matrix
 
-| Modification Type | Affected Files & Paths | Expected Verifications | Mandatory Specialist Sign-Off |
+| Modification Type | Affected Files & Paths | Expected Verifications | Review Gate |
 | :--- | :--- | :--- | :--- |
-| **Backend business logic** | `src/main/java/ingatlanok/core/**`, `src/main/java/ingatlanok/model/**` | Unit & integration tests, JaCoCo $\ge 80\%$, Checkstyle | `fullstack-architect`, `quality-devops-engineer` |
-| **API & OpenAPI contract** | `openapi/**`, `src/main/java/ingatlanok/web/**`, `src/main/java/ingatlanok/presentation/**`, `frontend/src/types/generated-api.ts` | OpenAPI drift check (`npm run generate-api`), DTO integrity | `fullstack-architect` |
-| **DB & Persistence** | `src/main/java/ingatlanok/persistence/**` | JPA entity & repository tests, storage abstraction verification | `fullstack-architect` |
-| **Scraper, parser & external I/O** | `src/main/java/ingatlanok/portal/**`, `HttpFetcher.java`, `PropertyParser.java`, `tools/scrapers/**` | Scraper resilience (0-crash), ReDoS protection, SSRF isolation, timeout handling | `scraper-security-engineer` |
-| **Frontend UI & State** | `frontend/**` (except `generated-api.ts`) | ESLint (`--max-warnings 0`), `npm run typecheck`, Vitest suites, Playwright E2E | `fullstack-architect` |
-| **CI, testing & Governance** | `.github/**`, `.agents/**`, `scripts/**`, `AGENTS.md`, `gemini.md`, `CONTRIBUTING.md`, `docs/**` | Governance validator (`validate-skills.sh`), PR compliance tests | `quality-devops-engineer` |
-| **Architecture & Module boundaries** | `package-info.java`, layer boundaries, `build.gradle.kts` dependencies | ArchUnit (`ArchitectureRulesTest.java`), javac -Werror rules | `fullstack-architect` |
+| **Backend business logic** | `src/main/java/ingatlanok/core/**`, `src/main/java/ingatlanok/model/**` | Unit & integration tests, JaCoCo $\ge 80\%$, Checkstyle | CI + optional `pr-reviewer` |
+| **API & OpenAPI contract** | `openapi/**`, `src/main/java/ingatlanok/web/**`, `src/main/java/ingatlanok/presentation/**`, `frontend/src/types/generated-api.ts` | OpenAPI drift check (`npm run generate-api`), DTO integrity | CI + optional `pr-reviewer` |
+| **DB & Persistence** | `src/main/java/ingatlanok/persistence/**` | JPA entity & repository tests, storage abstraction verification | CI + optional `pr-reviewer` |
+| **Scraper, parser & external I/O** | `src/main/java/ingatlanok/portal/**`, `HttpFetcher.java`, `PropertyParser.java`, `tools/**` | Scraper resilience (0-crash), ReDoS protection, SSRF isolation, timeout handling | CI + optional `pr-reviewer` |
+| **Frontend UI & State** | `frontend/**` (except `generated-api.ts`) | ESLint (`--max-warnings 0`), `npm run typecheck`, Vitest suites, Playwright E2E | CI + optional `pr-reviewer` |
+| **CI, testing & Governance** | `.github/**`, `.agents/**`, `scripts/**`, `gemini.md`, `CONTRIBUTING.md`, `docs/**` | Governance validator (`validate-skills.sh`), PR compliance tests | CI + `@Luxeonn` (`CODEOWNERS`) |
+| **Architecture & Module boundaries** | `package-info.java`, layer boundaries, `build.gradle.kts` dependencies | ArchUnit (`ArchitectureRulesTest.java`), javac -Werror rules | CI + `@Luxeonn` (`CODEOWNERS`) |
 
 ### 10.2 Standard Decision Tokens
 

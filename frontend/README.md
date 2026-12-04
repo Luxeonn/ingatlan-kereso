@@ -45,4 +45,4 @@ A `src/types/generated-api.ts` fájlt kizárólag az `npm run generate-api` para
 - [Akadálymentességi útmutató (WCAG 2.2 AA)](../Accessibility.md)
 - [Közreműködői útmutató](../CONTRIBUTING.md)
 - [REST API Specifikáció (OpenAPI)](../openapi/api-spec.yaml)
-- [Frontend AI fejlesztői irányelvek](AGENTS.md)
+- [AI fejlesztői irányelvek (gemini.md)](../gemini.md)

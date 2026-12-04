@@ -72,7 +72,6 @@ jobs:
               - '.agents/**'
               - 'Dockerfile*'
               - 'docker-compose.yml'
-              - 'GEMINI.md'
               - 'gemini.md'
             openapi:
               - 'openapi/**'
@@ -86,9 +85,7 @@ jobs:
               - 'docker-compose.yml'
               - 'build.gradle.kts'
             governance:
-              - 'AGENTS.md'
               - 'CONTRIBUTING.md'
-              - 'GEMINI.md'
               - 'gemini.md'
               - 'docs/**'
               - '.agents/**'
