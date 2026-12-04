@@ -19,15 +19,11 @@
 /scripts/test-verify-pr-compliance.mjs @Luxeonn
 /scripts/ai-verify.sh @Luxeonn
 
-# 2. Agent Directives, Specialist Skills & Type-Safety Allowlists
-/AGENTS.md @Luxeonn
-/GEMINI.md @Luxeonn
+# 2. Agent Directives & Type-Safety Allowlists
 /gemini.md @Luxeonn
 /CONTRIBUTING.md @Luxeonn
 /SECURITY.md @Luxeonn
 /.agents/ @Luxeonn
-/frontend/AGENTS.md @Luxeonn
-/src/main/java/ingatlanok/AGENTS.md @Luxeonn
 /docs/architecture/type-safety/ @Luxeonn
 /docs/pr-compliance.md @Luxeonn
 /docs/architecture.md @Luxeonn
