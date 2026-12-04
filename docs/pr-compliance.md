@@ -49,8 +49,8 @@ Key automated checks performed by `verify-pr-compliance.mjs`:
 - Cross-Layer presentation DTO & OpenAPI contract drift check: modifying `presentation/*Dto.java` requires `openapi/api-spec.yaml` and `frontend/src/types/generated-api.ts` synchronization or explicit justification in the PR description.
 - Automated exemptions: `dependabot[bot]` / `app/dependabot` PRs are exempt from the Hungarian 2-section body and issue-link checks, and `develop -> main` release PRs are exempt from the issue-link check.
 
-### 3.2. Governance & Specialist Skill Validator (`validate-skills.sh`)
-Deterministic offline validator enforcing 7 sequential phases:
+### 3.2. Governance & Guardrails Validator (`validate-skills.sh`)
+Deterministic offline validator enforcing 4 sequential phases (links, banned patterns, architectural/type-safety guardrails, PR compliance):
 ```bash
 bash scripts/validate-skills.sh -v
 ```

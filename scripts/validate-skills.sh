@@ -4,11 +4,10 @@
 # Deterministic offline validation for AI specialist skills and directives.
 #
 # Enforces:
-#  1. YAML frontmatter presence, matching skill names, and non-empty descriptions
-#  2. Eight mandatory English-language sections in all specialist skills
-#  3. Standard decision tokens (FINDING, NO_FINDING, NOT_APPLICABLE, NOT_VERIFIED)
-#  4. Valid relative Markdown links (no broken links or file:// URIs)
-#  5. No banned words or obsolete technology claims
+#  1. Valid relative Markdown links (no broken links or file:// URIs)
+#  2. No banned words, obsolete technology claims, or forbidden Lombok annotations
+#  3. Architectural guardrails, frontend OpenAPI derivation, and type-safety zero-tolerance checks
+#  4. PR template compliance, version alignment, and PR compliance test suite
 #
 # Exit codes:
 #  0 when all checks pass
@@ -26,7 +25,7 @@ for arg in "$@"; do
     -v|--verbose) VERBOSE=true ;;
     -h|--help)
       echo "Usage: $0 [-v|--verbose] [-h|--help]"
-      echo "Validates AI specialist skills, Markdown links, and obsolete patterns."
+      echo "Validates AI directives, Markdown links, architectural guardrails, and PR compliance."
       exit 0
       ;;
   esac
@@ -61,135 +60,29 @@ log_pass() {
 }
 
 echo "=============================================================================="
-echo "      PROPERTY SEARCH — OFFLINE DETERMINISTIC SKILLS & DIRECTIVES VALIDATOR   "
+echo "      PROPERTY SEARCH — OFFLINE DETERMINISTIC GUARDRAILS & DIRECTIVES CHECK   "
 echo "=============================================================================="
 echo "Working directory: $REPO_ROOT"
 echo ""
 
 # ------------------------------------------------------------------------------
-# 1. Frontmatter validation
+# 1. Markdown links and relative file paths
 # ------------------------------------------------------------------------------
-echo "--- [1/7] Validating YAML frontmatter in specialist skills ---"
-
-SKILL_DIRS=(
-  ".agents/skills/fullstack-architect"
-  ".agents/skills/scraper-security-engineer"
-  ".agents/skills/quality-devops-engineer"
-)
-
-for dir in "${SKILL_DIRS[@]}"; do
-  skill_file="$dir/SKILL.md"
-  expected_name="$(basename "$dir")"
-
-  if [ ! -f "$skill_file" ]; then
-    log_fail "Mandatory skill file does not exist: $skill_file" "$skill_file"
-    continue
-  fi
-
-  first_line=$(head -n 1 "$skill_file" | tr -d '\r')
-  if [ "$first_line" != "---" ]; then
-    log_fail "Frontmatter must start with '---' on line 1 (found: '$first_line')" "$skill_file" 1
-    continue
-  fi
-
-  closing_line=$(awk 'NR>1 && NR<=15 && /^---[[:space:]]*$/ {print NR; exit}' "$skill_file")
-  if [ -z "$closing_line" ]; then
-    log_fail "Frontmatter is not closed with a second '---'" "$skill_file" 1
-    continue
-  fi
-
-  name_val=$(awk -v end_line="$closing_line" 'NR>1 && NR<end_line && /^name:[[:space:]]*/ {sub(/^name:[[:space:]]*/, ""); print; exit}' "$skill_file" | tr -d '\r')
-  desc_val=$(awk -v end_line="$closing_line" 'NR>1 && NR<end_line && /^description:[[:space:]]*/ {sub(/^description:[[:space:]]*/, ""); print; exit}' "$skill_file" | tr -d '\r')
-  name_val=$(echo "$name_val" | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//")
-
-  if [ "$name_val" != "$expected_name" ]; then
-    log_fail "Frontmatter name mismatch: expected '$expected_name', found '$name_val'" "$skill_file" 2
-  else
-    log_pass "Skill '$expected_name' has a matching name property"
-  fi
-
-  if [ -z "$desc_val" ]; then
-    log_fail "Frontmatter description is missing or empty" "$skill_file" 3
-  else
-    log_pass "Skill '$expected_name' has a non-empty description"
-  fi
-done
-
-# ------------------------------------------------------------------------------
-# 2. Mandatory English-language section validation
-# ------------------------------------------------------------------------------
-echo ""
-echo "--- [2/7] Validating the eight mandatory English-language sections ---"
-
-MANDATORY_SECTIONS=(
-  "Purpose & Activation"
-  "Scope & Non-Goals"
-  "Required Workflow"
-  "Review Checklist"
-  "Evidence & Output"
-  "Standard Decision Semantics"
-  "Stop Conditions"
-  "Completion Criteria"
-)
-
-for dir in "${SKILL_DIRS[@]}"; do
-  skill_file="$dir/SKILL.md"
-  [ -f "$skill_file" ] || continue
-
-  for section in "${MANDATORY_SECTIONS[@]}"; do
-    if ! grep -qiE "^[#]+ +[0-9.]* *${section//&/\\&}([[:space:]]*$|[[:space:]]*\\()" "$skill_file"; then
-      log_fail "Missing mandatory English section: '$section'" "$skill_file"
-    else
-      log_pass "$dir contains section '$section'"
-    fi
-  done
-done
-
-# ------------------------------------------------------------------------------
-# 3. Decision-token validation
-# ------------------------------------------------------------------------------
-echo ""
-echo "--- [3/7] Validating standard decision tokens ---"
-
-DECISION_TOKENS=("FINDING" "NO_FINDING" "NOT_APPLICABLE" "NOT_VERIFIED")
-for dir in "${SKILL_DIRS[@]}"; do
-  skill_file="$dir/SKILL.md"
-  [ -f "$skill_file" ] || continue
-
-  for token in "${DECISION_TOKENS[@]}"; do
-    if ! grep -q "$token" "$skill_file"; then
-      log_fail "Missing required decision token '$token'" "$skill_file"
-    else
-      log_pass "$dir defines decision token '$token'"
-    fi
-  done
-done
-
-# ------------------------------------------------------------------------------
-# 4. Markdown links and relative file paths
-# ------------------------------------------------------------------------------
-echo ""
-echo "--- [4/7] Validating relative Markdown links and file paths ---"
+echo "--- [1/4] Validating relative Markdown links and file paths ---"
 
 DOC_FILES=(
   "README.md"
-  "AGENTS.md"
   "gemini.md"
-  "GEMINI.md"
   "CONTRIBUTING.md"
   "SECURITY.md"
   ".github/pull_request_template.md"
-  ".github/copilot-instructions.md"
 )
 
-for dir in "${SKILL_DIRS[@]}"; do
-  [ -f "$dir/SKILL.md" ] && DOC_FILES+=("$dir/SKILL.md")
-done
+[ -f ".agents/agents/pr-reviewer/agent.md" ] && DOC_FILES+=(".agents/agents/pr-reviewer/agent.md")
 [ -f "docs/architecture.md" ] && DOC_FILES+=("docs/architecture.md")
 [ -f "docs/pr-compliance.md" ] && DOC_FILES+=("docs/pr-compliance.md")
 [ -f "docs/PROJECT.md" ] && DOC_FILES+=("docs/PROJECT.md")
-[ -f "frontend/AGENTS.md" ] && DOC_FILES+=("frontend/AGENTS.md")
-[ -f "src/main/java/ingatlanok/AGENTS.md" ] && DOC_FILES+=("src/main/java/ingatlanok/AGENTS.md")
+[ -f "frontend/README.md" ] && DOC_FILES+=("frontend/README.md")
 [ -f "docs/architecture/type-safety/allowlist.md" ] && DOC_FILES+=("docs/architecture/type-safety/allowlist.md")
 [ -f "docs/architecture/type-safety/audit.md" ] && DOC_FILES+=("docs/architecture/type-safety/audit.md")
 
@@ -228,50 +121,44 @@ for doc in "${DOC_FILES[@]}"; do
 done
 
 # ------------------------------------------------------------------------------
-# 5. Banned words and obsolete claims
+# 2. Banned words and obsolete claims
 # ------------------------------------------------------------------------------
 echo ""
-echo "--- [5/7] Scanning for banned words and obsolete technology claims ---"
+echo "--- [2/4] Scanning for banned words and obsolete technology claims ---"
 
 while IFS= read -r match; do
   [ -n "$match" ] || continue
   f=$(echo "$match" | cut -d: -f1)
   l=$(echo "$match" | cut -d: -f2)
   log_fail "Banned token 'file://' found in Markdown file" "$f" "$l"
-done < <(grep -rnI 'file://' README.md gemini.md GEMINI.md .github/ .agents/skills/ docs/ 2>/dev/null || true)
+done < <(grep -rnI 'file://' README.md gemini.md .github/ .agents/ docs/ 2>/dev/null || true)
 
 while IFS= read -r match; do
   [ -n "$match" ] || continue
   f=$(echo "$match" | cut -d: -f1)
   l=$(echo "$match" | cut -d: -f2)
   log_fail "Obsolete workflow reference 'pr-review.yml' (use 'pr-build.yml')" "$f" "$l"
-done < <(grep -rnI 'pr-review\.yml' README.md gemini.md GEMINI.md .github/ .agents/skills/ docs/ 2>/dev/null || true)
+done < <(grep -rnI 'pr-review\.yml' README.md gemini.md .github/ .agents/ docs/ 2>/dev/null || true)
 
 while IFS= read -r match; do
   [ -n "$match" ] || continue
   f=$(echo "$match" | cut -d: -f1)
   l=$(echo "$match" | cut -d: -f2)
   log_fail "Banned reference 'WebDashboardHtml' (class decommissioned)" "$f" "$l"
-done < <(grep -rnI 'WebDashboardHtml' README.md gemini.md GEMINI.md .github/ .agents/skills/ .gemini/ src/ 2>/dev/null || true)
+done < <(grep -rnI 'WebDashboardHtml' README.md gemini.md .github/ .agents/ src/ 2>/dev/null || true)
 
 while IFS= read -r match; do
   [ -n "$match" ] || continue
   f=$(echo "$match" | cut -d: -f1)
   l=$(echo "$match" | cut -d: -f2)
   log_fail "Banned command 'mvn' (use Gradle: './gradlew')" "$f" "$l"
-done < <(grep -rnI -E '(mvn[[:space:]]|mvn test|mvn-compile)' README.md gemini.md GEMINI.md .github/ .agents/skills/ .gemini/ docs/ 2>/dev/null || true)
+done < <(grep -rnI -E '(mvn[[:space:]]|mvn test|mvn-compile)' README.md gemini.md .github/ .agents/ docs/ 2>/dev/null || true)
 
 BANNED_PERSISTENCE_FILES=(
-  ".agents/skills/fullstack-architect/SKILL.md"
-  ".agents/skills/scraper-security-engineer/SKILL.md"
-  ".agents/skills/quality-devops-engineer/SKILL.md"
-  ".github/copilot-instructions.md"
-  ".github/.pr_agent.toml"
+  ".agents/agents/pr-reviewer/agent.md"
   ".github/pull_request_template.md"
-  ".gemini/commands/review-and-fix.toml"
   "README.md"
   "gemini.md"
-  "GEMINI.md"
 )
 
 for target in "${BANNED_PERSISTENCE_FILES[@]}"; do
@@ -308,10 +195,10 @@ while IFS= read -r match; do
 done < <(grep -rnI -E '^[[:space:]]*(import[[:space:]]+lombok\.(Data|EqualsAndHashCode|ToString|SneakyThrows);|@(lombok\.)?(Data|EqualsAndHashCode|ToString|SneakyThrows)\b)' src/ 2>/dev/null || true)
 
 # ------------------------------------------------------------------------------
-# 6. Architectural guardrails & frontend OpenAPI derivation
+# 3. Architectural guardrails & frontend OpenAPI derivation
 # ------------------------------------------------------------------------------
 echo ""
-echo "--- [6/7] Validating architectural guardrails & frontend OpenAPI derivation ---"
+echo "--- [3/4] Validating architectural guardrails & frontend OpenAPI derivation ---"
 
 # 6.1 Frontend OpenAPI type derivation (no manual DTO duplication in frontend/src/types/)
 for type_file in frontend/src/types/*.ts; do
@@ -476,7 +363,7 @@ else
   log_pass ".github/CODEOWNERS exists and assigns @Luxeonn"
 fi
 
-for agent_guide in "AGENTS.md" "frontend/AGENTS.md" "src/main/java/ingatlanok/AGENTS.md"; do
+for agent_guide in "gemini.md"; do
   if [ ! -f "$agent_guide" ]; then
     log_fail "Agent guide missing: $agent_guide" "$agent_guide"
   elif ! grep -qi "Non-Tampering" "$agent_guide"; then
@@ -487,10 +374,10 @@ for agent_guide in "AGENTS.md" "frontend/AGENTS.md" "src/main/java/ingatlanok/AG
 done
 
 # ------------------------------------------------------------------------------
-# 7. PR template compliance, banned review tokens & version alignment
+# 4. PR template compliance, banned review tokens & version alignment
 # ------------------------------------------------------------------------------
 echo ""
-echo "--- [7/7] Validating PR template compliance, review tokens & version alignment ---"
+echo "--- [4/4] Validating PR template compliance, review tokens & version alignment ---"
 
 PR_TEMPLATE=".github/pull_request_template.md"
 if [ ! -f "$PR_TEMPLATE" ]; then
@@ -514,23 +401,23 @@ else
   fi
 fi
 
-# 7.2 No legacy [OK]/[NOK] in approval gate instructions
+# 4.2 No legacy [OK]/[NOK] in approval gate instructions
 while IFS= read -r match; do
   [ -n "$match" ] || continue
   f=$(echo "$match" | cut -d: -f1)
   l=$(echo "$match" | cut -d: -f2)
   log_fail "Legacy review token '[OK]' found in governance instruction" "$f" "$l"
-done < <(grep -rnI -E '^\s*[-*]\s*\[[ xX]\]\s*.*\[OK\]' .github/ .agents/skills/ docs/ 2>/dev/null || true)
+done < <(grep -rnI -E '^\s*[-*]\s*\[[ xX]\]\s*.*\[OK\]' .github/ .agents/ docs/ 2>/dev/null || true)
 
-# 7.3 Spring Boot version alignment: no obsolete 4.1.1 in active instructions
+# 4.3 Spring Boot version alignment: no obsolete 4.1.1 in active instructions
 while IFS= read -r match; do
   [ -n "$match" ] || continue
   f=$(echo "$match" | cut -d: -f1)
   l=$(echo "$match" | cut -d: -f2)
   log_fail "Obsolete Spring Boot version '4.1.1' found (expected 4.1.2 per build.gradle.kts)" "$f" "$l"
-done < <(grep -rnI 'Spring Boot 4\.1\.1' README.md AGENTS.md GEMINI.md gemini.md SECURITY.md docs/ .agents/skills/ .github/ 2>/dev/null || true)
+done < <(grep -rnI 'Spring Boot 4\.1\.1' README.md gemini.md SECURITY.md docs/ .agents/ .github/ 2>/dev/null || true)
 
-# 7.4 Execute PR compliance unit tests
+# 4.4 Execute PR compliance unit tests
 if command -v node >/dev/null 2>&1; then
   if node --test scripts/test-verify-pr-compliance.mjs >/dev/null 2>&1; then
     log_pass "PR compliance test suite passed"
@@ -546,7 +433,7 @@ if [ "$ERRORS" -gt 0 ]; then
   echo "=============================================================================="
   exit 1
 else
-  echo "✅ VALIDATION PASSED: all skills, instructions, and links comply."
+  echo "✅ VALIDATION PASSED: all directives, guardrails, and links comply."
   echo "=============================================================================="
   exit 0
 fi
