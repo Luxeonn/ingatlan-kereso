@@ -29,14 +29,24 @@ export const DiagnosticsModal: FC<DiagnosticsModalProps> = ({ portalStatuses = [
 
   if (!isDiagnosticsModalOpen) return null
 
+  const hasAnyRawCounts = portalStatuses.some((p) => typeof p.rawFoundCount === 'number')
+  const totalRawFound = portalStatuses.reduce(
+    (sum, p) => sum + (typeof p.rawFoundCount === 'number' ? p.rawFoundCount : p.foundCount || 0),
+    0,
+  )
+  const totalDisplayed = portalStatuses.reduce((sum, p) => sum + (p.foundCount || 0), 0)
+
   const handleCopy = () => {
     const summary = portalStatuses
-      .map(
-        (p) =>
-          `[${p.portalId.toUpperCase()}] ${p.portalName}: ${p.status} (${p.latencyMs}ms, ${p.foundCount} találat)${
-            p.message ? ` - Infó: ${p.message}` : ''
-          }${p.fallbackUrl ? ` - Fallback: ${p.fallbackUrl}` : ''}`,
-      )
+      .map((p) => {
+        const countPart =
+          typeof p.rawFoundCount === 'number' && p.rawFoundCount !== p.foundCount
+            ? `${p.rawFoundCount} letöltve -> ${p.foundCount} megjelenítve (kiszűrve: ${p.filteredOutCount ?? 0}, összevonva: ${p.deduplicatedCount ?? 0})`
+            : `${p.foundCount} találat`
+        return `[${p.portalId.toUpperCase()}] ${p.portalName}: ${p.status} (${p.latencyMs}ms, ${countPart})${
+          p.message ? ` - Infó: ${p.message}` : ''
+        }${p.fallbackUrl ? ` - Fallback: ${p.fallbackUrl}` : ''}`
+      })
       .join('\n')
     void navigator.clipboard.writeText(summary)
     setCopied(true)
@@ -49,7 +59,7 @@ export const DiagnosticsModal: FC<DiagnosticsModalProps> = ({ portalStatuses = [
       onClick={(e) => {
         if (e.target === e.currentTarget) closeModal()
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b1220]/25 p-4 backdrop-blur-sm animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b1220]/25 p-4 backdrop-blur-sm"
     >
       <div
         ref={panelRef}
@@ -69,7 +79,7 @@ export const DiagnosticsModal: FC<DiagnosticsModalProps> = ({ portalStatuses = [
                 Portál Diagnosztika & Állapotjelentés
               </h3>
               <p className="text-xs text-[#42526b]">
-                Web scraping megbízhatóság, válaszidők és bot-védelem állapotok
+                Web scraping megbízhatóság, válaszidők, szűrési és összevonási bontás
               </p>
             </div>
           </div>
@@ -105,7 +115,9 @@ export const DiagnosticsModal: FC<DiagnosticsModalProps> = ({ portalStatuses = [
             <div className="flex items-center justify-center gap-1.5 rounded-full border border-[#0071e3]/25 bg-[#0071e3]/10 px-2.5 py-1.5 font-bold text-[#005bb5]">
               <Layers className="h-3.5 w-3.5 shrink-0" />
               <span>
-                Összes találat: {portalStatuses.reduce((sum, p) => sum + (p.foundCount || 0), 0)} db
+                {hasAnyRawCounts && totalRawFound !== totalDisplayed
+                  ? `${totalRawFound} letöltve → ${totalDisplayed} megjelenítve`
+                  : `Összes találat: ${totalDisplayed} db`}
               </span>
             </div>
             <div className="flex items-center justify-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-white/75 px-2.5 py-1.5 font-bold text-[#0b1220]">

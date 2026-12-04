@@ -13,6 +13,9 @@ public record PortalStatusDto(
     String portalName,
     PortalScrapeStatus status,
     int foundCount,
+    Integer rawFoundCount,
+    Integer filteredOutCount,
+    Integer deduplicatedCount,
     long latencyMs,
     String fallbackUrl,
     String message,
@@ -21,6 +24,31 @@ public record PortalStatusDto(
 
   public PortalStatusDto {
     status = status != null ? status : PortalScrapeStatus.FAILED;
+  }
+
+  public PortalStatusDto(
+      String portalId,
+      String portalName,
+      PortalScrapeStatus status,
+      int foundCount,
+      long latencyMs,
+      String fallbackUrl,
+      String message,
+      Integer httpStatusCode,
+      String technicalDetails) {
+    this(
+        portalId,
+        portalName,
+        status,
+        foundCount,
+        null,
+        null,
+        null,
+        latencyMs,
+        fallbackUrl,
+        message,
+        httpStatusCode,
+        technicalDetails);
   }
 
   public PortalStatusDto(

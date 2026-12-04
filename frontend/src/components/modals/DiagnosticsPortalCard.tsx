@@ -112,10 +112,74 @@ const PortalCardFooterActions: FC<{ portal: PortalStatusDto; onOpenImport: () =>
   )
 }
 
+const PortalCountBreakdown: FC<{ portal: PortalStatusDto }> = ({ portal: p }) => {
+  if (typeof p.rawFoundCount !== 'number') return null
+  const raw = p.rawFoundCount
+  const shown = p.foundCount
+  if (raw === 0 && shown === 0) return null
+
+  const filtered = typeof p.filteredOutCount === 'number' ? p.filteredOutCount : 0
+  const merged = typeof p.deduplicatedCount === 'number' ? p.deduplicatedCount : 0
+  const isDbFallback = raw === 0 && shown > 0
+
+  if (isDbFallback) {
+    return (
+      <div
+        data-testid={`portal-breakdown-${p.portalId}`}
+        className="mt-2.5 grid grid-cols-2 gap-2 rounded-xl border border-[var(--border-hairline)] bg-white/70 p-2.5 text-[11px] tabular-nums"
+      >
+        <div className="flex flex-col">
+          <span className="text-[10px] font-medium text-[#42526b]">Élő letöltés (portálon)</span>
+          <span className="text-xs font-bold text-[#0b1220]">0 db</span>
+        </div>
+        <div className="flex flex-col border-l border-[var(--border-hairline)] pl-2.5">
+          <span className="text-[10px] font-medium text-[#42526b]">Mentett (DB fallback)</span>
+          <span className="text-xs font-bold text-[#005bb5]">{shown} db</span>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div
+      data-testid={`portal-breakdown-${p.portalId}`}
+      className="mt-2.5 grid grid-cols-4 gap-2 rounded-xl border border-[var(--border-hairline)] bg-white/70 p-2.5 text-[11px] tabular-nums"
+    >
+      <div className="flex flex-col">
+        <span className="text-[10px] font-medium text-[#42526b]">Portálon talált</span>
+        <span className="text-xs font-extrabold text-[#0b1220]">{raw} db</span>
+      </div>
+      <div
+        className="flex flex-col border-l border-[var(--border-hairline)] pl-2.5"
+        title="Ár, alapterület, település vagy megtekintett szűrő által kiszűrt hirdetések"
+      >
+        <span className="text-[10px] font-medium text-[#42526b]">Kiszűrve</span>
+        <span className={cn('text-xs font-bold', filtered > 0 ? 'text-amber-700' : 'text-[#42526b]')}>
+          {filtered > 0 ? `−${filtered} db` : '0 db'}
+        </span>
+      </div>
+      <div
+        className="flex flex-col border-l border-[var(--border-hairline)] pl-2.5"
+        title="Azonos ingatlan több hirdetése egy kártyára összevonva (deduplikáció)"
+      >
+        <span className="text-[10px] font-medium text-[#42526b]">Összevonva</span>
+        <span className={cn('text-xs font-bold', merged > 0 ? 'text-[#005bb5]' : 'text-[#42526b]')}>
+          {merged > 0 ? `−${merged} db` : '0 db'}
+        </span>
+      </div>
+      <div className="flex flex-col border-l border-[var(--border-hairline)] pl-2.5">
+        <span className="text-[10px] font-medium text-[#42526b]">Megjelenítve</span>
+        <span className="text-xs font-extrabold text-emerald-700">{shown} egyedi</span>
+      </div>
+    </div>
+  )
+}
+
 export const PortalStatusCard: FC<PortalStatusCardProps> = ({ portal: p, onOpenImport }) => {
   const isBot = p.status === 'BOT_PROTECTED'
   const theme = getStatusTheme(p.status)
   const isHttpOk = typeof p.httpStatusCode === 'number' && p.httpStatusCode >= 200 && p.httpStatusCode < 300
+  const hasRawDelta = typeof p.rawFoundCount === 'number' && p.rawFoundCount !== p.foundCount
 
   return (
     <div
@@ -159,7 +223,9 @@ export const PortalStatusCard: FC<PortalStatusCardProps> = ({ portal: p, onOpenI
           </span>
           <span className="inline-flex items-center gap-1 rounded-full border border-[#0071e3]/20 bg-[#0071e3]/10 px-2.5 py-1 text-xs font-bold text-[#005bb5]">
             <Layers className="h-3.5 w-3.5 text-[#005bb5]" />
-            <span>{p.foundCount} találat</span>
+            <span>
+              {hasRawDelta ? `${p.rawFoundCount} letöltve → ${p.foundCount} megjelenítve` : `${p.foundCount} találat`}
+            </span>
           </span>
           <span
             className={cn(
@@ -171,6 +237,8 @@ export const PortalStatusCard: FC<PortalStatusCardProps> = ({ portal: p, onOpenI
           </span>
         </div>
       </div>
+
+      <PortalCountBreakdown portal={p} />
 
       {p.message && !isBot && (
         <div

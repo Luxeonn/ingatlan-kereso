@@ -120,4 +120,65 @@ describe('DiagnosticsModal (#360)', () => {
     fireEvent.mouseDown(document.body)
     expect(useUiStore.getState().isDiagnosticsModalOpen).toBe(false)
   })
+
+  it('renders readable raw/filtered/deduplicated breakdown on portal cards and summary bar', () => {
+    const writeTextMock = vi.fn().mockResolvedValue(undefined)
+    Object.assign(navigator, { clipboard: { writeText: writeTextMock } })
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <DiagnosticsModal
+          portalStatuses={[
+            createMockPortalStatus({
+              portalId: 'dh',
+              portalName: 'Duna House',
+              status: 'SUCCESS',
+              latencyMs: 560,
+              rawFoundCount: 12,
+              filteredOutCount: 0,
+              deduplicatedCount: 5,
+              foundCount: 7,
+              message: 'Sikeres letöltés (12 letöltve → 7 megjelenítve)',
+            }),
+            createMockPortalStatus({
+              portalId: 'ingatlanbazar',
+              portalName: 'Ingatlanbazár',
+              status: 'SUCCESS',
+              latencyMs: 890,
+              rawFoundCount: 21,
+              filteredOutCount: 1,
+              deduplicatedCount: 7,
+              foundCount: 13,
+              message: 'Sikeres letöltés (21 letöltve → 13 megjelenítve)',
+            }),
+          ]}
+        />
+      </QueryClientProvider>,
+    )
+
+    const dhBreakdown = screen.getByTestId('portal-breakdown-dh')
+    expect(dhBreakdown.textContent).toContain('12 db')
+    expect(dhBreakdown.textContent).toContain('0 db')
+    expect(dhBreakdown.textContent).toContain('−5 db')
+    expect(dhBreakdown.textContent).toContain('7 egyedi')
+
+    const ibBreakdown = screen.getByTestId('portal-breakdown-ingatlanbazar')
+    expect(ibBreakdown.textContent).toContain('21 db')
+    expect(ibBreakdown.textContent).toContain('−1 db')
+    expect(ibBreakdown.textContent).toContain('−7 db')
+    expect(ibBreakdown.textContent).toContain('13 egyedi')
+
+    // Top summary reflects combined raw -> displayed
+    expect(screen.getByText('33 letöltve → 20 megjelenítve')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: /Export/i }))
+    expect(writeTextMock).toHaveBeenCalledTimes(1)
+    expect(writeTextMock.mock.calls[0]![0]).toContain(
+      '[DH] Duna House: SUCCESS (560ms, 12 letöltve -> 7 megjelenítve (kiszűrve: 0, összevonva: 5))',
+    )
+  })
 })
