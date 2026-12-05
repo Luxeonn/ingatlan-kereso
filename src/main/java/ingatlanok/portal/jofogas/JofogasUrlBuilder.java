@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import ingatlanok.common.CityUtils;
 import ingatlanok.common.SlugUtils;
+import ingatlanok.model.PropertyType;
 import ingatlanok.model.SearchCriteria;
 import ingatlanok.portal.PortalSupport;
 import ingatlanok.portal.PortalUrlBuilder;
@@ -28,11 +29,22 @@ public class JofogasUrlBuilder implements PortalUrlBuilder {
     }
 
     String locationSegment = resolveLocationSegment(criteria.getCity());
-    String typeSlug = PortalSupport.resolvePropertyTypeSlug(criteria);
+    String typeSlug = resolveJofogasTypeSlug(criteria);
     List<String> queryParams = buildQueryParams(criteria);
 
     String route = "/" + locationSegment + "/" + typeSlug;
     return BASE_URL + route + "?" + String.join("&", queryParams);
+  }
+
+  private String resolveJofogasTypeSlug(SearchCriteria criteria) {
+    PropertyType type = PortalSupport.resolvePropertyType(criteria);
+    return switch (type) {
+      case HAZ -> "haz";
+      case TELEK -> "telek-fold";
+      case GARAZS -> "garazs";
+      case IPARI_KERESKEDELMI -> "iroda-uzlethelyiseg-ipari-ingatlan";
+      default -> "lakas";
+    };
   }
 
   @Override

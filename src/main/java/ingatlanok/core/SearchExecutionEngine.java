@@ -223,14 +223,15 @@ public class SearchExecutionEngine {
     dedupEngine.applyNewStatus(currentCity, relevantCityItems, isFirstSearch);
     List<IngatlanItem> uniqueCityItems = dedupEngine.deduplicateByUrl(relevantCityItems);
     log.info(
-        "  ├─ [{}] Adattisztítás: {} letöltve -> {} releváns (ár: {}, méret: {}, város: {}) -> {}"
-            + " egyedi URL",
+        "  ├─ [{}] Adattisztítás: {} letöltve -> {} releváns (ár: {}, méret: {}, város: {},"
+            + " típus: {}) -> {} egyedi URL",
         currentCity,
         scrapeOutput.items().size(),
         relevantCityItems.size(),
         relevanceResult.filteredByPriceCount(),
         relevanceResult.filteredByAreaCount(),
         relevanceResult.filteredByCityCount(),
+        relevanceResult.filteredByPropertyTypeCount(),
         uniqueCityItems.size());
     listingStorage.saveCityItems(currentCity, uniqueCityItems);
     persistenceSynchronizer.enrichWithPersistedState(uniqueCityItems);

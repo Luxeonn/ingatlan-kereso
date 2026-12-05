@@ -488,7 +488,7 @@ class PortalAdaptersModularTest {
         new IngatlanComUrlBuilder().buildSearchUrl(minOnly));
     assertEquals(
         "https://www.ingatlanbazar.hu/ingatlan-Hajduszoboszlo-Elado-Telek-20-millio-Ft-tol-500m2-tol"
-            + "?property_location=1462&price_min=20&property_floor_area=500-&property__2=5",
+            + "?property_location=1462&price_min=20&buildingSiteArea=500-&property__2=6",
         new IngatlanBazarQueryBuilder().buildSearchUrl(minOnly));
 
     SearchCriteria maxOnly = new SearchCriteria();

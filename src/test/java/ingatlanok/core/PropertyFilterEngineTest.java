@@ -447,4 +447,77 @@ class PropertyFilterEngineTest {
     assertEquals(1, silent.filteredByPriceCount());
     assertEquals(1, silent.filteredByAreaCount());
   }
+
+  @Test
+  @DisplayName("#555: TELEK szűrés kizárja a házakat és más eltérő típusú hirdetéseket")
+  void testPropertyTypeFilteringExcludesMismatchedConcreteTypes() {
+    PropertyFilterEngine filterEngine = new PropertyFilterEngine();
+    SearchCriteria criteria = new SearchCriteria();
+    criteria.setCity("Hajdúszoboszló");
+    criteria.setPropertyType(ingatlanok.model.PropertyType.TELEK);
+    criteria.setMinPriceMillion(5);
+    criteria.setMaxPriceMillion(120);
+    criteria.setMinArea(95);
+    criteria.setMaxArea(2500);
+
+    IngatlanItem plot =
+        new IngatlanItem(
+            "1",
+            "jofogas",
+            "https://ingatlan.jofogas.hu/hajdu_bihar/telek_1.htm",
+            "Építési telek eladó",
+            "35 M Ft",
+            "Hajdúszoboszló",
+            "800 m²",
+            "2026-12-05",
+            false);
+    plot.setPropertyType(ingatlanok.model.PropertyType.TELEK);
+
+    IngatlanItem house =
+        new IngatlanItem(
+            "2",
+            "jofogas",
+            "https://ingatlan.jofogas.hu/hajdu_bihar/haz_2.htm",
+            "Hajdúszoboszlói eladó 163 nm-es ház",
+            "89 M Ft",
+            "Hajdúszoboszló",
+            "163 m²",
+            "2026-12-05",
+            false);
+    house.setPropertyType(ingatlanok.model.PropertyType.HAZ);
+
+    IngatlanItem commercial =
+        new IngatlanItem(
+            "3",
+            "jofogas",
+            "https://ingatlan.jofogas.hu/hajdu_bihar/csarnok_3.htm",
+            "Eladó ipari csarnok",
+            "95 M Ft",
+            "Hajdúszoboszló",
+            "400 m²",
+            "2026-12-05",
+            false);
+    commercial.setPropertyType(ingatlanok.model.PropertyType.IPARI_KERESKEDELMI);
+
+    IngatlanItem unknown =
+        new IngatlanItem(
+            "4",
+            "jofogas",
+            "https://ingatlan.jofogas.hu/hajdu_bihar/ismeretlen_4.htm",
+            "Befektetési lehetőség",
+            "40 M Ft",
+            "Hajdúszoboszló",
+            "500 m²",
+            "2026-12-05",
+            false);
+    unknown.setPropertyType(ingatlanok.model.PropertyType.EGYEB_ISMERETLEN);
+
+    PropertyFilterEngine.FilterResult result =
+        filterEngine.filter(List.of(plot, house, commercial, unknown), criteria, "Hajdúszoboszló");
+
+    assertEquals(2, result.matchingItems().size());
+    assertTrue(result.matchingItems().stream().anyMatch(i -> "1".equals(i.getId())));
+    assertTrue(result.matchingItems().stream().anyMatch(i -> "4".equals(i.getId())));
+    assertEquals(2, result.filteredByPropertyTypeCount());
+  }
 }

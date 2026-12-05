@@ -328,4 +328,47 @@ class ListingNormalizerTest {
     assertEquals(PropertyType.HAZ, normalized.getPropertyType(),
         "Csonkolt című, HAZ keresésből érkező hirdetés örökölje a criteria HAZ típusát");
   }
+
+  @Test
+  @DisplayName("#555: Ingatlanbazár property__2 URL kódok és Jófogás összetett kategória-metaadatok besorolása")
+  void testIssue555IngatlanBazarCodesAndCompoundExtraCategories() {
+    assertEquals(
+        PropertyType.TELEK,
+        normalizer.resolvePropertyType(
+            RawPropertyListing.builder().url("https://www.ingatlanbazar.hu/kereses?property__2=6").build()));
+    assertEquals(
+        PropertyType.GARAZS,
+        normalizer.resolvePropertyType(
+            RawPropertyListing.builder().url("https://www.ingatlanbazar.hu/kereses?property__2=5").build()));
+    assertEquals(
+        PropertyType.IPARI_KERESKEDELMI,
+        normalizer.resolvePropertyType(
+            RawPropertyListing.builder().url("https://www.ingatlanbazar.hu/kereses?property__2=7").build()));
+    assertEquals(
+        PropertyType.HAZ,
+        normalizer.resolvePropertyType(
+            RawPropertyListing.builder().url("https://www.ingatlanbazar.hu/kereses?property__2=4").build()));
+
+    assertEquals(
+        PropertyType.TELEK,
+        normalizer.resolvePropertyType(
+            RawPropertyListing.builder()
+                .url("https://ingatlan.jofogas.hu/1")
+                .extra(Map.of("category", "Telek, föld"))
+                .build()));
+    assertEquals(
+        PropertyType.HAZ,
+        normalizer.resolvePropertyType(
+            RawPropertyListing.builder()
+                .url("https://ingatlan.jofogas.hu/2")
+                .extra(Map.of("category", "Sorház/ikerház/házrész"))
+                .build()));
+    assertEquals(
+        PropertyType.IPARI_KERESKEDELMI,
+        normalizer.resolvePropertyType(
+            RawPropertyListing.builder()
+                .url("https://ingatlan.jofogas.hu/3")
+                .extra(Map.of("category", "Iroda, üzlethelyiség, ipari ingatlan"))
+                .build()));
+  }
 }

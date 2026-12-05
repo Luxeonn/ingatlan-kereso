@@ -23,7 +23,12 @@ public class JofogasRawParser implements HtmlListingParser {
   private static final Pattern ID_PATTERN = Pattern.compile("_(\\d+)\\.htm");
 
   private record NextDataAd(
-      String subject, Long priceHuf, String detailsText, String locationText) {}
+      String subject,
+      Long priceHuf,
+      String detailsText,
+      String locationText,
+      String propertyType,
+      String category) {}
 
   @Override
   public List<RawPropertyListing> parseRawListings(Document document) {
@@ -75,6 +80,7 @@ public class JofogasRawParser implements HtmlListingParser {
     Long priceHuf = metadata != null ? metadata.priceHuf() : null;
     String locationText = metadata != null ? metadata.locationText() : null;
     String imageUrl = PortalSupport.extractImageWithFallback(a, JofogasUrlBuilder.BASE_URL);
+    Map<String, String> extra = buildExtra(metadata);
 
     return RawPropertyListing.builder()
         .portalId("jofogas")
@@ -87,8 +93,23 @@ public class JofogasRawParser implements HtmlListingParser {
         .locationText(locationText)
         .imageUrl(imageUrl)
         .descriptionText(cardText)
+        .extra(extra)
         .method(ExtractionMethod.HTML)
         .build();
+  }
+
+  private Map<String, String> buildExtra(NextDataAd metadata) {
+    if (metadata == null) {
+      return Map.of();
+    }
+    Map<String, String> extra = new HashMap<>();
+    if (metadata.propertyType() != null && !metadata.propertyType().isBlank()) {
+      extra.put("propertyType", metadata.propertyType());
+    }
+    if (metadata.category() != null && !metadata.category().isBlank()) {
+      extra.put("category", metadata.category());
+    }
+    return extra;
   }
 
   private String resolveHeadingTitle(
@@ -167,8 +188,35 @@ public class JofogasRawParser implements HtmlListingParser {
     String city = extractParamLabel(ad, "city");
     String area = extractParamLabel(ad, "jfg_area");
     String locationText = buildLocationText(city, area);
+    String[] categoryMeta = extractCategoryMetadata(ad);
 
-    result.put(listId, new NextDataAd(subject, priceHuf, details, locationText));
+    result.put(
+        listId,
+        new NextDataAd(
+            subject, priceHuf, details, locationText, categoryMeta[0], categoryMeta[1]));
+  }
+
+  private String[] extractCategoryMetadata(JsonNode ad) {
+    JsonNode tree = ad.path("category_tree");
+    if (!tree.isArray() || tree.isEmpty()) {
+      return new String[] {null, null};
+    }
+    JsonNode leaf = tree.get(tree.size() - 1);
+    String catId = leaf.path("id").asString("").trim();
+    String catName = leaf.path("name").asString("").trim();
+    String mappedType = mapJofogasCategoryId(catId);
+    return new String[] {mappedType, catName.isBlank() ? null : catName};
+  }
+
+  private String mapJofogasCategoryId(String categoryId) {
+    return switch (categoryId) {
+      case "1020" -> "LAKAS";
+      case "1040", "1100", "1340" -> "HAZ";
+      case "1050" -> "GARAZS";
+      case "1060", "1360" -> "TELEK";
+      case "1080" -> "IPARI_KERESKEDELMI";
+      default -> null;
+    };
   }
 
   private String extractParamLabel(JsonNode ad, String key) {

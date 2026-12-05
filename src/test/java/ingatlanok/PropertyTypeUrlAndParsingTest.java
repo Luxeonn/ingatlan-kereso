@@ -80,7 +80,7 @@ class PropertyTypeUrlAndParsingTest {
 
     String expectedTypeWord = switch (type) {
       case "haz" -> "haz";
-      case "telek" -> "telek";
+      case "telek" -> "telek-fold";
       default -> "lakas";
     };
     assertTrue(

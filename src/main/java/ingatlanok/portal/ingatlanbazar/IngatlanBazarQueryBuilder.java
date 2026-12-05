@@ -26,6 +26,8 @@ public class IngatlanBazarQueryBuilder implements PortalUrlBuilder {
     String typeSlug = switch (rawType) {
       case "haz" -> "Haz";
       case "telek" -> "Telek";
+      case "garazs" -> "Garazs";
+      case "ipari" -> "Uzleti-ingatlan";
       default -> "Lakas";
     };
 
@@ -50,9 +52,9 @@ public class IngatlanBazarQueryBuilder implements PortalUrlBuilder {
       queryParams.add("price_max=" + safe.getMaxPriceMillion());
     }
 
-    String floorAreaParam = buildFloorAreaQueryValue(safe);
-    if (!floorAreaParam.isEmpty()) {
-      queryParams.add("property_floor_area=" + floorAreaParam);
+    String areaParam = buildFloorAreaQueryValue(safe);
+    if (!areaParam.isEmpty()) {
+      queryParams.add(resolveAreaQueryParamName(rawType) + "=" + areaParam);
     }
 
     queryParams.add("property__2=" + resolveTypeCode(rawType));
@@ -79,9 +81,9 @@ public class IngatlanBazarQueryBuilder implements PortalUrlBuilder {
       sb.append("&price_max=").append(safe.getMaxPriceMillion());
     }
 
-    String floorAreaParam = buildFloorAreaQueryValue(safe);
-    if (!floorAreaParam.isEmpty()) {
-      sb.append("&property_floor_area=").append(floorAreaParam);
+    String areaParam = buildFloorAreaQueryValue(safe);
+    if (!areaParam.isEmpty()) {
+      sb.append("&").append(resolveAreaQueryParamName(rawType)).append("=").append(areaParam);
     }
 
     sb.append("&limit=50&page=").append(page);
@@ -133,10 +135,16 @@ public class IngatlanBazarQueryBuilder implements PortalUrlBuilder {
     return "";
   }
 
+  private String resolveAreaQueryParamName(String rawType) {
+    return "telek".equals(rawType) ? "buildingSiteArea" : "property_floor_area";
+  }
+
   private int resolveTypeCode(String rawType) {
     return switch (rawType) {
       case "haz" -> 2;
-      case "telek" -> 5;
+      case "garazs" -> 5;
+      case "telek" -> 6;
+      case "ipari" -> 7;
       default -> 3;
     };
   }

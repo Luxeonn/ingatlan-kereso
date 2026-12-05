@@ -617,6 +617,7 @@ class SearchExecutionEngineTest {
             TestFixtures.marketAnalyticsEngine(qualityEngine));
 
     SearchCriteria criteria = new SearchCriteria();
+    criteria.setPropertyType(ingatlanok.model.PropertyType.LAKAS);
     criteria.setCities(List.of("Debrecen"));
     criteria.setPortals(List.of("dh"));
     criteria.setMinPriceMillion(40);

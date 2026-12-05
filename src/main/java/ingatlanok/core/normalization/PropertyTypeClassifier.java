@@ -115,6 +115,10 @@ final class PropertyTypeClassifier {
         if (type != PropertyType.EGYEB_ISMERETLEN) {
           return type;
         }
+        PropertyType parsedFromText = resolveTypeFromText(val, null);
+        if (parsedFromText != PropertyType.EGYEB_ISMERETLEN) {
+          return parsedFromText;
+        }
       }
     }
     return PropertyType.EGYEB_ISMERETLEN;
@@ -154,16 +158,18 @@ final class PropertyTypeClassifier {
   }
 
   private static PropertyType resolveTypeFromUrl(String url) {
-    if (url.contains("property__2=4") || URL_GARAGE_PATTERN.matcher(url).find()) {
+    if (url.contains("property__2=5") || URL_GARAGE_PATTERN.matcher(url).find()) {
       return PropertyType.GARAZS;
     }
-    if (URL_COMMERCIAL_PATTERN.matcher(url).find()) {
+    if (url.contains("property__2=7") || URL_COMMERCIAL_PATTERN.matcher(url).find()) {
       return PropertyType.IPARI_KERESKEDELMI;
     }
-    if (url.contains("property__2=5") || URL_PLOT_PATTERN.matcher(url).find()) {
+    if (url.contains("property__2=6") || URL_PLOT_PATTERN.matcher(url).find()) {
       return PropertyType.TELEK;
     }
-    if (url.contains("property__2=2") || URL_HOUSE_PATTERN.matcher(url).find()) {
+    if (url.contains("property__2=2")
+        || url.contains("property__2=4")
+        || URL_HOUSE_PATTERN.matcher(url).find()) {
       return PropertyType.HAZ;
     }
     if (url.contains("property__2=3") || URL_FLAT_PATTERN.matcher(url).find()) {

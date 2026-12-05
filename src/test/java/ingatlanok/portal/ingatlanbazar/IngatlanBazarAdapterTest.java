@@ -114,4 +114,80 @@ class IngatlanBazarAdapterTest {
     org.junit.jupiter.api.Assertions.assertNull(
         IngatlanBazarRawParser.extractImageUrl(null));
   }
+
+  @Test
+  @DisplayName(
+      "#555: IngatlanBazarQueryBuilder helyes property__2 kódokat és buildingSiteArea szűrőt"
+          + " használ telkeknél")
+  void testIngatlanBazarTelekQueryUsesCode6AndBuildingSiteArea() {
+    IngatlanBazarQueryBuilder builder = new IngatlanBazarQueryBuilder();
+    SearchCriteria telek = new SearchCriteria();
+    telek.setCity("Hajdúszoboszló");
+    telek.setPropertyType(ingatlanok.model.PropertyType.TELEK);
+    telek.setMinPriceMillion(5);
+    telek.setMaxPriceMillion(120);
+    telek.setMinArea(95);
+    telek.setMaxArea(2500);
+
+    String apiUrl = builder.buildApiSearchUrl(telek, 1);
+    org.junit.jupiter.api.Assertions.assertTrue(
+        apiUrl.contains("property__2=6"), "TELEK kódnak 6-nak kell lennie: " + apiUrl);
+    org.junit.jupiter.api.Assertions.assertTrue(
+        apiUrl.contains("buildingSiteArea=95-2500"),
+        "TELEK méretszűrőnek buildingSiteArea paramétert kell használnia: " + apiUrl);
+    org.junit.jupiter.api.Assertions.assertFalse(
+        apiUrl.contains("property_floor_area="),
+        "TELEK API lekérdezésben nem szerepelhet property_floor_area: " + apiUrl);
+
+    SearchCriteria garazs = new SearchCriteria();
+    garazs.setCity("Hajdúszoboszló");
+    garazs.setPropertyType(ingatlanok.model.PropertyType.GARAZS);
+    org.junit.jupiter.api.Assertions.assertTrue(
+        builder.buildApiSearchUrl(garazs, 1).contains("property__2=5"));
+
+    SearchCriteria ipari = new SearchCriteria();
+    ipari.setCity("Hajdúszoboszló");
+    ipari.setPropertyType(ingatlanok.model.PropertyType.IPARI_KERESKEDELMI);
+    org.junit.jupiter.api.Assertions.assertTrue(
+        builder.buildApiSearchUrl(ipari, 1).contains("property__2=7"));
+  }
+
+  @Test
+  @DisplayName(
+      "#555: IngatlanBazarRawParser kinyeri a buildingSiteArea/agriculturalLandArea méretet és"
+          + " a típus-kategóriát")
+  void testIngatlanBazarRawParserExtractsPlotAreaAndCategory() {
+    String json =
+        "{\"hits\":[{"
+            + "\"propertyId\":\"plot-1\","
+            + "\"seoUrl\":\"/Hajduszoboszlo-ingatlan-elado-telek/plot-1\","
+            + "\"title\":\"Hajdúszoboszló belterületi ingatlan\","
+            + "\"priceHUF\":6000000,"
+            + "\"area\":null,"
+            + "\"buildingSiteArea\":500,"
+            + "\"settlement\":\"Hajdúszoboszló\","
+            + "\"2\":[\"Telek\"],"
+            + "\"2Ids\":[6]"
+            + "},{"
+            + "\"propertyId\":\"agri-2\","
+            + "\"seoUrl\":\"/Hajduszoboszlo-ingatlan/agri-2\","
+            + "\"title\":\"Hajdúszoboszló külterület\","
+            + "\"priceHUF\":12000000,"
+            + "\"area\":null,"
+            + "\"buildingSiteArea\":null,"
+            + "\"agriculturalLandArea\":1800,"
+            + "\"settlement\":\"Hajdúszoboszló\","
+            + "\"2\":[\"Mezőgazd. ingatlan\"],"
+            + "\"2Ids\":[8]"
+            + "}]}";
+
+    IngatlanBazarRawParser parser = new IngatlanBazarRawParser();
+    List<RawPropertyListing> parsed = parser.parseRawListings(json);
+
+    assertEquals(2, parsed.size());
+    assertEquals(500.0, parsed.get(0).areaSquareMeters());
+    assertEquals("TELEK", parsed.get(0).extra().get("propertyType"));
+    assertEquals(1800.0, parsed.get(1).areaSquareMeters());
+    assertEquals("TELEK", parsed.get(1).extra().get("propertyType"));
+  }
 }

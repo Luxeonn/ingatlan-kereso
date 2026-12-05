@@ -167,6 +167,7 @@ class PropertyBusinessRulesRegressionTest {
     @DisplayName("Ár és alapterület határfeltételek (inkluzív tűrés ±0.001)")
     void testPriceAndAreaRangeInclusiveBoundaries() {
       SearchCriteria criteria = new SearchCriteria();
+      criteria.setPropertyType(PropertyType.LAKAS);
       criteria.setMinPriceMillion(40);
       criteria.setMaxPriceMillion(60);
       criteria.setMinArea(50);
@@ -194,6 +195,7 @@ class PropertyBusinessRulesRegressionTest {
     @DisplayName("Kombinált nézet szűrők: excludeViewed, onlyDiscounted, onlyNewConstruction")
     void testCombinedViewFilters() {
       SearchCriteria criteria = new SearchCriteria();
+      criteria.setPropertyType(PropertyType.LAKAS);
       criteria.setMinPriceMillion(30);
       criteria.setMaxPriceMillion(70);
       criteria.setMinArea(40);

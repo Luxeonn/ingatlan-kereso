@@ -1,7 +1,9 @@
 package ingatlanok.portal.ingatlanbazar;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import lombok.extern.slf4j.Slf4j;
 import tools.jackson.databind.JsonNode;
@@ -79,13 +81,57 @@ public class IngatlanBazarRawParser {
         .url(fullUrl)
         .title(title)
         .priceHuf(extractLong(hit, "priceHUF"))
-        .areaSquareMeters(extractDouble(hit, "area"))
+        .areaSquareMeters(resolveArea(hit))
         .roomCount(extractDouble(hit, "rooms"))
         .locationText(resolveLocation(hit))
         .imageUrl(extractImageUrl(hit))
         .descriptionText(resolveDescription(hit))
+        .extra(extractTypeExtra(hit))
         .method(ExtractionMethod.API)
         .build();
+  }
+
+  private Double resolveArea(JsonNode hit) {
+    Double area = extractDouble(hit, "area");
+    if (area != null) {
+      return area;
+    }
+    Double siteArea = extractDouble(hit, "buildingSiteArea");
+    if (siteArea != null) {
+      return siteArea;
+    }
+    return extractDouble(hit, "agriculturalLandArea");
+  }
+
+  private Map<String, String> extractTypeExtra(JsonNode hit) {
+    Map<String, String> extra = new HashMap<>();
+    String mappedType = mapTypeCode(hit.path("2Ids"));
+    if (mappedType != null) {
+      extra.put("propertyType", mappedType);
+    }
+    JsonNode labels = hit.path("2");
+    if (labels.isArray() && !labels.isEmpty()) {
+      String label = labels.get(0).asString("").trim();
+      if (!label.isBlank()) {
+        extra.put("category", label);
+      }
+    }
+    return extra;
+  }
+
+  private String mapTypeCode(JsonNode typeIdsNode) {
+    if (!typeIdsNode.isArray() || typeIdsNode.isEmpty()) {
+      return null;
+    }
+    int code = typeIdsNode.get(0).asInt(-1);
+    return switch (code) {
+      case 2, 4 -> "HAZ";
+      case 3 -> "LAKAS";
+      case 5 -> "GARAZS";
+      case 6, 8 -> "TELEK";
+      case 7 -> "IPARI_KERESKEDELMI";
+      default -> null;
+    };
   }
 
   private String extractString(JsonNode hit, String field) {
