@@ -1,10 +1,12 @@
 package ingatlanok.core;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 import lombok.Builder;
 import lombok.Getter;
@@ -73,6 +75,7 @@ public class SearchExecutionEngine {
     logSearchStart(citiesToSearch, effectiveCriteria);
 
     List<IngatlanItem> allAggregatedItems = new ArrayList<>();
+    List<IngatlanItem> allLiveFilteredItems = new ArrayList<>();
     Map<String, Integer> portalCounts = new LinkedHashMap<>();
     Map<String, Integer> cityCounts = new LinkedHashMap<>();
     List<String> newCitiesInitialized = new ArrayList<>();
@@ -102,6 +105,7 @@ public class SearchExecutionEngine {
           processCity(currentCity, effectiveCriteria, portalCounts, allScrapeResults, isFirstSearch);
       cityCounts.put(currentCity, cityResult.items().size());
       allAggregatedItems.addAll(cityResult.items());
+      allLiveFilteredItems.addAll(cityResult.liveFilteredItems());
       totalFilteredCount += cityResult.filteredCount();
     }
 
@@ -113,7 +117,7 @@ public class SearchExecutionEngine {
     persistenceSynchronizer.recalculateRelevantPortalCounts(portalCounts, uniqueAggregatedList);
     List<PortalScrapeResult> aggregatedPortalResults =
         persistenceSynchronizer.aggregatePortalResultsByPortal(
-            allScrapeResults, uniqueAggregatedList);
+            allScrapeResults, allLiveFilteredItems, uniqueAggregatedList);
     SearchResult result =
         resultAggregator.aggregate(
             uniqueAggregatedList,
@@ -237,6 +241,8 @@ public class SearchExecutionEngine {
     PropertyFilterEngine.FilterResult viewResult =
         filterEngine.filterView(uniqueCityItems, cityCriteria);
     List<IngatlanItem> visibleCityItems = viewResult.matchingItems();
+    List<IngatlanItem> liveVisibleCityItems =
+        extractLiveVisibleItems(scrapeOutput.items(), visibleCityItems);
 
     int cityMatchingCount = visibleCityItems.size();
     int cityTotalFiltered = scrapeOutput.items().size() - cityMatchingCount;
@@ -254,10 +260,24 @@ public class SearchExecutionEngine {
     int cityFilteredCount = relevanceResult.filteredByPriceCount()
         + relevanceResult.filteredByAreaCount()
         + relevanceResult.filteredByCityCount();
-    return new CityProcessResult(visibleCityItems, cityFilteredCount);
+    return new CityProcessResult(visibleCityItems, liveVisibleCityItems, cityFilteredCount);
   }
 
-  private record CityProcessResult(List<IngatlanItem> items, int filteredCount) {}
+  private List<IngatlanItem> extractLiveVisibleItems(
+      List<IngatlanItem> scrapedItems, List<IngatlanItem> visibleItems) {
+    Set<String> liveUrls = new HashSet<>();
+    for (IngatlanItem item : scrapedItems) {
+      if (item != null && item.getUrl() != null && !item.getUrl().isBlank()) {
+        liveUrls.add(item.getUrl().trim());
+      }
+    }
+    return visibleItems.stream()
+        .filter(item -> item != null && item.getUrl() != null && liveUrls.contains(item.getUrl().trim()))
+        .toList();
+  }
+
+  private record CityProcessResult(
+      List<IngatlanItem> items, List<IngatlanItem> liveFilteredItems, int filteredCount) {}
 
   private void logQualityStats(int totalItems, List<IngatlanItem> uniqueAggregatedList) {
     long lowQuality =

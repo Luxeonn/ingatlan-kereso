@@ -606,7 +606,14 @@ export interface components {
             portalId: string;
             portalName: string;
             status: components["schemas"]["PortalScrapeStatus"];
+            /** @description Megjelenített egyedi találatok száma szűrés és deduplikáció után */
             foundCount: number;
+            /** @description A portálról élőben letöltött összes hirdetés száma szűrés és deduplikáció előtt */
+            rawFoundCount?: number | null;
+            /** @description Keresési szűrők (ár, méret, település, megtekintett) által kiszűrt hirdetések száma */
+            filteredOutCount?: number | null;
+            /** @description Összevonás (deduplikáció) során már létező ingatlanhoz csatolt hirdetések száma */
+            deduplicatedCount?: number | null;
             /** Format: int64 */
             latencyMs: number;
             /** Format: uri */

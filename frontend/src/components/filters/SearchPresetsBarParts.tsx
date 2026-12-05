@@ -29,7 +29,7 @@ export const PresetFeedbackBanners: FC<PresetFeedbackBannersProps> = ({
         <div
           role="status"
           data-testid="preset-success-banner"
-          className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 animate-in fade-in duration-150"
+          className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700"
         >
           <Check className="h-3 w-3 shrink-0" />
           <span>{successMessage}</span>
@@ -48,7 +48,7 @@ export const PresetFeedbackBanners: FC<PresetFeedbackBannersProps> = ({
         <div
           role="alert"
           data-testid="preset-error-banner"
-          className="inline-flex items-center gap-1 rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-xs font-medium text-rose-700 animate-in fade-in duration-150"
+          className="inline-flex items-center gap-1 rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-xs font-medium text-rose-700"
         >
           <AlertCircle className="h-3 w-3 shrink-0" />
           <span>{errorMessage}</span>
@@ -99,7 +99,7 @@ export const PresetEditForm: FC<PresetEditFormProps> = ({
         }
       }}
       autoFocus
-      className="w-36 bg-transparent text-xs text-[var(--text-primary)] focus:outline-none"
+      className="min-w-0 flex-1 bg-transparent text-xs text-[var(--text-primary)] focus:outline-none"
     />
     <button
       type="submit"
@@ -146,14 +146,14 @@ export const PresetChip: FC<PresetChipProps> = ({
         onSelect(preset)
       }
     }}
-    className={`group inline-flex flex-1 min-w-[200px] cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-all ${
+    className={`group inline-flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3]/40 ${
       isActive
-        ? 'border-blue-500 bg-blue-500/15 text-blue-700 ring-1 ring-blue-500/20 shadow-sm'
-        : 'border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:border-blue-500/50 hover:text-blue-700 shadow-xs'
+        ? 'border-[#0071e3]/50 bg-[#0071e3]/10 text-[#005bb5] shadow-xs'
+        : 'border-[var(--border-hairline)] bg-white/85 text-[var(--text-primary)] hover:border-[#0071e3]/40 hover:text-[#005bb5]'
     }`}
   >
-    <span className="flex-1 text-center truncate">{preset.name}</span>
-    <div className="flex items-center gap-1.5 border-l border-[var(--border-hairline)] pl-2 opacity-65 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+    <span className="flex-1 text-left truncate">{preset.name}</span>
+    <div className="flex items-center gap-1.5 border-l border-[var(--border-hairline)] pl-2 opacity-70 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
       <button
         type="button"
         onClick={(e) => onStartEdit(e, preset)}
@@ -191,7 +191,7 @@ export const PresetCreateForm: FC<PresetCreateFormProps> = ({
 }) => (
   <form
     onSubmit={onSave}
-    className="inline-flex items-center gap-1.5 rounded-lg border border-blue-500 bg-[var(--bg-input)] px-2 py-1 shadow-md"
+    className="inline-flex w-full items-center gap-1.5 rounded-lg border border-[#0071e3] bg-[var(--bg-input)] px-2 py-1 shadow-sm"
   >
     <input
       type="text"
@@ -206,7 +206,7 @@ export const PresetCreateForm: FC<PresetCreateFormProps> = ({
       }}
       placeholder="Sablon neve"
       autoFocus
-      className="w-44 bg-transparent text-xs text-[var(--text-primary)] focus:outline-none"
+      className="min-w-0 flex-1 bg-transparent text-xs text-[var(--text-primary)] focus:outline-none"
     />
     <button
       type="submit"

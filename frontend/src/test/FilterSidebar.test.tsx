@@ -1,18 +1,19 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { SearchPanel } from '../components/filters/SearchPanel'
+import { FilterSidebar } from '../components/filters/FilterSidebar'
+import { resolveTypeLabel } from '../components/filters/filterSummaryHelpers'
 import { useFilterStore } from '../store/useFilterStore'
 import { useUiStore } from '../store/useUiStore'
 
-describe('SearchPanel component', () => {
+describe('FilterSidebar component', () => {
   let queryClient: QueryClient
   const onSearch = vi.fn()
 
-  const renderSearchPanel = (isLoading = false) =>
+  const renderFilterSidebar = (isLoading = false) =>
     render(
       <QueryClientProvider client={queryClient}>
-        <SearchPanel onSearch={onSearch} isLoading={isLoading} />
+        <FilterSidebar onSearch={onSearch} isLoading={isLoading} />
       </QueryClientProvider>,
     )
 
@@ -30,7 +31,7 @@ describe('SearchPanel component', () => {
   })
 
   it('renders all main search controls in expanded mode', () => {
-    renderSearchPanel(false)
+    renderFilterSidebar(false)
 
     expect(screen.getByText('Keresési Paraméterek & Szűrők')).toBeTruthy()
     expect(screen.getByText(/Keresési Települések/i)).toBeTruthy()
@@ -43,15 +44,22 @@ describe('SearchPanel component', () => {
     expect(screen.getByRole('button', { name: /Ingatlanok Keresése/i })).toBeTruthy()
   })
 
-  it('toggles collapsible summary mode when toggle button is clicked', () => {
-    renderSearchPanel(false)
+  it('collapses sidebar horizontally left into vertical rail and expands back in place', () => {
+    renderFilterSidebar(false)
+
+    const aside = screen.getByTestId('search-panel-container')
+    expect(aside.getAttribute('data-collapsed')).toBe('false')
+    expect(aside.className).toContain('w-[304px]')
 
     const toggleBtn = screen.getByRole('button', { name: /Összecsukás/i })
     fireEvent.click(toggleBtn)
 
     expect(useUiStore.getState().isFiltersCollapsed).toBe(true)
+    expect(aside.getAttribute('data-collapsed')).toBe('true')
+    expect(aside.className).toContain('w-[56px]')
+
     const summary = screen.getByTestId('collapsed-filter-summary')
-    expect(summary).toBeTruthy()
+    expect(aside.contains(summary)).toBe(true)
     expect(summary.textContent).toContain('Hajdúszoboszló')
     expect(summary.textContent).toContain('Családi ház')
     expect(summary.textContent).toContain('70 - 120 M Ft')
@@ -61,14 +69,15 @@ describe('SearchPanel component', () => {
     const expandBtn = screen.getByRole('button', { name: /Kibontás/i })
     fireEvent.click(expandBtn)
     expect(useUiStore.getState().isFiltersCollapsed).toBe(false)
-    expect(screen.queryByTestId('collapsed-filter-summary')).toBeNull()
+    expect(aside.getAttribute('data-collapsed')).toBe('false')
+    expect(aside.className).toContain('w-[304px]')
   })
 
   it('shows validation warning and disables submit when minPrice > maxPrice', () => {
     useFilterStore.getState().setMinPriceMillion(150)
     useFilterStore.getState().setMaxPriceMillion(50)
 
-    renderSearchPanel(false)
+    renderFilterSidebar(false)
 
     const warning = screen.getByTestId('search-validation-warning')
     expect(warning).toBeTruthy()
@@ -86,7 +95,7 @@ describe('SearchPanel component', () => {
     useFilterStore.getState().setMinArea(250)
     useFilterStore.getState().setMaxArea(80)
 
-    renderSearchPanel(false)
+    renderFilterSidebar(false)
 
     const warning = screen.getByTestId('search-validation-warning')
     expect(warning).toBeTruthy()
@@ -99,14 +108,14 @@ describe('SearchPanel component', () => {
   it('disables submit button when no portals are selected', () => {
     useFilterStore.getState().setAllPortals([])
 
-    renderSearchPanel(false)
+    renderFilterSidebar(false)
 
     const submitBtn = screen.getByRole('button', { name: /Ingatlanok Keresése/i })
     expect(submitBtn.getAttribute('disabled')).not.toBeNull()
   })
 
   it('displays loading state and disables submit when isLoading is true', () => {
-    renderSearchPanel(true)
+    renderFilterSidebar(true)
 
     expect(screen.getByText('Keresés folyamatban...')).toBeTruthy()
     const submitBtn = screen.getByRole('button', { name: /Keresés folyamatban.../i })
@@ -114,7 +123,7 @@ describe('SearchPanel component', () => {
   })
 
   it('submits form successfully when inputs are valid', () => {
-    renderSearchPanel(false)
+    renderFilterSidebar(false)
 
     const submitBtn = screen.getByRole('button', { name: /Ingatlanok Keresése/i })
     expect(submitBtn.getAttribute('disabled')).toBeNull()
@@ -124,7 +133,7 @@ describe('SearchPanel component', () => {
   })
 
   it('does not trigger onSearch when interacting with SearchPresetsBar (#394)', () => {
-    renderSearchPanel(false)
+    renderFilterSidebar(false)
 
     // Open the preset create form in SearchPresetsBar
     const savePresetBtn = screen.getByTestId('save-preset-button')
@@ -137,5 +146,26 @@ describe('SearchPanel component', () => {
     // Submitting preset should not trigger onSearch
     fireEvent.click(presetSaveSubmitBtn)
     expect(onSearch).not.toHaveBeenCalled()
+  })
+})
+
+describe('filterSummaryHelpers', () => {
+  it('resolves all canonical property types case-insensitively and falls back for unknown values', () => {
+    expect(resolveTypeLabel('haz')).toBe('Családi ház')
+    expect(resolveTypeLabel('HAZ')).toBe('Családi ház')
+    expect(resolveTypeLabel('lakas')).toBe('Lakás')
+    expect(resolveTypeLabel('LAKAS')).toBe('Lakás')
+    expect(resolveTypeLabel('telek')).toBe('Telek')
+    expect(resolveTypeLabel('TELEK')).toBe('Telek')
+    expect(resolveTypeLabel('garazs')).toBe('Garázs')
+    expect(resolveTypeLabel('GARAZS')).toBe('Garázs')
+    expect(resolveTypeLabel('ipari_kereskedelmi')).toBe('Ipari / Kereskedelmi')
+    expect(resolveTypeLabel('IPARI_KERESKEDELMI')).toBe('Ipari / Kereskedelmi')
+    expect(resolveTypeLabel('egyeb_ismeretlen')).toBe('Egyéb')
+    expect(resolveTypeLabel('EGYEB_ISMERETLEN')).toBe('Egyéb')
+    expect(resolveTypeLabel('  LAKAS  ')).toBe('Lakás')
+    expect(resolveTypeLabel('')).toBe('Családi ház')
+    expect(resolveTypeLabel(undefined)).toBe('Családi ház')
+    expect(resolveTypeLabel('nyaralo')).toBe('nyaralo')
   })
 })

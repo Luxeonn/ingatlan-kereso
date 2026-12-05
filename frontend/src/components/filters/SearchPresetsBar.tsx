@@ -181,20 +181,36 @@ export const SearchPresetsBar: FC<SearchPresetsBarProps> = ({ onSearch }) => {
   return (
     <div
       data-testid="search-presets-bar"
-      className="mt-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-body)]/70 p-3.5 sm:p-4"
+      className="mt-2 rounded-xl border border-[var(--border-hairline)] bg-white/60 px-2.5 py-2"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-2.5">
-        <div className="flex items-center gap-2">
-          <Bookmark className="h-4 w-4 text-blue-600" />
-          <span className="text-sm font-bold text-[var(--text-primary)]">Keresési sablonok</span>
+      <div className="flex items-center justify-between gap-1.5">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <Bookmark className="h-3.5 w-3.5 shrink-0 text-[#0071e3]" />
+          <span className="truncate text-[11px] font-bold text-[var(--text-primary)]">
+            Keresési sablonok
+          </span>
           {presets.length > 0 && (
-            <span className="rounded-full bg-[var(--bg-card)] border border-[var(--border-hairline)] px-2 py-0.5 text-[11px] font-bold text-[var(--text-secondary)] tabular-nums">
+            <span className="rounded-full border border-[var(--border-hairline)] bg-white/85 px-1.5 py-0.5 text-[10px] font-bold text-[var(--text-secondary)] tabular-nums">
               {presets.length}
             </span>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        {!isCreating && (
+          <button
+            type="button"
+            onClick={handleStartCreate}
+            data-testid="save-preset-button"
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#0071e3]/30 bg-[#0071e3]/10 px-2 py-0.5 text-[11px] font-bold text-[#005bb5] shadow-xs transition-all hover:bg-[#0071e3] hover:text-white cursor-pointer"
+          >
+            <BookmarkPlus className="h-3 w-3" />
+            <span>Mentés sablonként</span>
+          </button>
+        )}
+      </div>
+
+      {(successMessage || errorMessage || isCreating) && (
+        <div className="mt-1.5 flex flex-col gap-1.5">
           <PresetFeedbackBanners
             successMessage={successMessage}
             errorMessage={errorMessage}
@@ -202,7 +218,7 @@ export const SearchPresetsBar: FC<SearchPresetsBarProps> = ({ onSearch }) => {
             onClearError={() => setErrorMessage(null)}
           />
 
-          {isCreating ? (
+          {isCreating && (
             <PresetCreateForm
               name={newPresetName}
               isPending={createMutation.isPending}
@@ -213,36 +229,26 @@ export const SearchPresetsBar: FC<SearchPresetsBarProps> = ({ onSearch }) => {
               onSave={handleSaveNew}
               onCancel={handleCancelCreate}
             />
-          ) : (
-            <button
-              type="button"
-              onClick={handleStartCreate}
-              data-testid="save-preset-button"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-1.5 text-xs font-bold text-blue-700 shadow-sm transition-all hover:bg-blue-600 hover:text-white cursor-pointer"
-            >
-              <BookmarkPlus className="h-3.5 w-3.5" />
-              <span>Mentés sablonként</span>
-            </button>
           )}
         </div>
-      </div>
+      )}
 
-      <div className="flex flex-wrap items-center justify-center gap-2 pt-3 text-xs">
+      <div className="mt-1.5 flex max-h-24 flex-col gap-1 overflow-y-auto border-t border-[var(--border-hairline)] pt-1.5 text-xs">
         {isLoading && (
-          <div className="flex items-center gap-1.5 text-[var(--text-secondary)]">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600" />
+          <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
+            <Loader2 className="h-3 w-3 animate-spin text-blue-600" />
             <span>Betöltés...</span>
           </div>
         )}
 
         {isError && (
-          <span role="alert" className="font-medium text-rose-700">
+          <span role="alert" className="text-[11px] font-medium text-rose-700">
             Nem sikerült betölteni a keresési sablonokat.
           </span>
         )}
 
         {!isLoading && !isError && presets.length === 0 && !isCreating && (
-          <span className="text-[var(--text-secondary)] italic">
+          <span className="text-[11px] text-[var(--text-secondary)] italic">
             Nincsenek mentett sablonok.
           </span>
         )}

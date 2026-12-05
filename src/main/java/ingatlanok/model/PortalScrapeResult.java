@@ -23,6 +23,9 @@ public class PortalScrapeResult {
   private long executionTimeMs;
   private Integer httpStatusCode;
   private String technicalDetails;
+  private Integer rawFoundCount;
+  private Integer filteredOutCount;
+  private Integer deduplicatedCount;
 
   public PortalScrapeResult(
       String portalId,
@@ -32,7 +35,44 @@ public class PortalScrapeResult {
       String fallbackUrl,
       String message,
       long executionTimeMs) {
-    this(portalId, portalName, status, items, fallbackUrl, message, executionTimeMs, null, null);
+    this(
+        portalId,
+        portalName,
+        status,
+        items,
+        fallbackUrl,
+        message,
+        executionTimeMs,
+        null,
+        null,
+        null,
+        null,
+        null);
+  }
+
+  public PortalScrapeResult(
+      String portalId,
+      String portalName,
+      PortalScrapeStatus status,
+      List<IngatlanItem> items,
+      String fallbackUrl,
+      String message,
+      long executionTimeMs,
+      Integer httpStatusCode,
+      String technicalDetails) {
+    this(
+        portalId,
+        portalName,
+        status,
+        items,
+        fallbackUrl,
+        message,
+        executionTimeMs,
+        httpStatusCode,
+        technicalDetails,
+        null,
+        null,
+        null);
   }
 
   @Builder
@@ -45,7 +85,10 @@ public class PortalScrapeResult {
       String message,
       long executionTimeMs,
       Integer httpStatusCode,
-      String technicalDetails) {
+      String technicalDetails,
+      Integer rawFoundCount,
+      Integer filteredOutCount,
+      Integer deduplicatedCount) {
     this.portalId = portalId;
     this.portalName = portalName;
     this.status = status;
@@ -55,6 +98,9 @@ public class PortalScrapeResult {
     this.executionTimeMs = executionTimeMs;
     this.httpStatusCode = httpStatusCode;
     this.technicalDetails = technicalDetails;
+    this.rawFoundCount = rawFoundCount;
+    this.filteredOutCount = filteredOutCount;
+    this.deduplicatedCount = deduplicatedCount;
   }
 
   public static PortalScrapeResult success(

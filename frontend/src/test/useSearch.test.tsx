@@ -602,4 +602,37 @@ describe('useSearch custom hook and race condition protection (#378)', () => {
     await waitFor(() => expect(result.current.rawCount).toBe(2))
     expect(result.current.data?.items.filter((i) => !i.hidden)).toHaveLength(2)
   })
+
+  it('uses the latest Zustand criteria when setCriteria and search are invoked in the same tick (preset select)', async () => {
+    useFilterStore.getState().setCriteria({
+      cities: ['nagyhegyes'],
+      city: 'nagyhegyes',
+      minPriceMillion: 60,
+      maxPriceMillion: 120,
+    })
+
+    const { result } = renderHook(() => useSearch(), { wrapper })
+
+    // Simulate clicking a preset: setCriteria + onSearch() run synchronously before React re-renders
+    act(() => {
+      useFilterStore.getState().setCriteria({
+        cities: ['Hajdúszoboszló'],
+        city: 'Hajdúszoboszló',
+        minPriceMillion: 60,
+        maxPriceMillion: 120,
+      })
+      result.current.search()
+    })
+
+    await waitFor(() => {
+      expect(searchApi.executeSearch).toHaveBeenCalledTimes(1)
+    })
+
+    expect(searchApi.executeSearch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        cities: ['Hajdúszoboszló'],
+        city: 'Hajdúszoboszló',
+      }),
+    )
+  })
 })

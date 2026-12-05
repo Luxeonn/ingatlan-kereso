@@ -1064,6 +1064,19 @@ components:
           $ref: '#/components/schemas/PortalScrapeStatus'
         foundCount:
           type: integer
+          description: Megjelenített egyedi találatok száma szűrés és deduplikáció után
+        rawFoundCount:
+          type: integer
+          nullable: true
+          description: A portálról élőben letöltött összes hirdetés száma szűrés és deduplikáció előtt
+        filteredOutCount:
+          type: integer
+          nullable: true
+          description: Keresési szűrők (ár, méret, település, megtekintett) által kiszűrt hirdetések száma
+        deduplicatedCount:
+          type: integer
+          nullable: true
+          description: Összevonás (deduplikáció) során már létező ingatlanhoz csatolt hirdetések száma
         latencyMs:
           type: integer
           format: int64

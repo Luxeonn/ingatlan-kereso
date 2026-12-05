@@ -149,4 +149,84 @@ class SearchPersistenceSynchronizerTest {
     assertEquals(1, aggregated.size());
     assertEquals(PortalScrapeStatus.SUCCESS, aggregated.getFirst().getStatus());
   }
+
+  @Test
+  @DisplayName(
+      "aggregatePortalResultsByPortal pontosan bontja a letöltött, kiszűrt és összevont találatokat")
+  void testAggregatePortalResultsByPortalReportsRawFilteredAndDeduplicatedCounts() {
+    SearchPersistenceSynchronizer sync = createSynchronizer();
+
+    List<IngatlanItem> scrapedDh =
+        java.util.stream.IntStream.rangeClosed(1, 12)
+            .mapToObj(
+                i -> {
+                  IngatlanItem it =
+                      TestFixtures.validResidentialItem(
+                          "DH-" + i, "Hajdúszoboszló", 80_000_000L + i * 1_000_000L, 110.0, 4.0);
+                  it.setPortal("Duna House");
+                  it.setSource(PortalSource.of("Duna House"));
+                  return it;
+                })
+            .toList();
+
+    // 12 letöltve -> 2 kiszűrve (10 maradt szűrés után) -> 3 összevonva (7 megjelenítve)
+    List<IngatlanItem> liveFiltered = scrapedDh.subList(0, 10);
+    List<IngatlanItem> finalUnique = scrapedDh.subList(0, 7);
+
+    List<PortalScrapeResult> rawResults =
+        List.of(
+            PortalScrapeResult.builder()
+                .portalId("dh")
+                .portalName("Duna House")
+                .status(PortalScrapeStatus.SUCCESS)
+                .items(scrapedDh)
+                .executionTimeMs(520L)
+                .build());
+
+    List<PortalScrapeResult> aggregated =
+        sync.aggregatePortalResultsByPortal(rawResults, liveFiltered, finalUnique);
+
+    assertEquals(1, aggregated.size());
+    PortalScrapeResult dh = aggregated.getFirst();
+    assertEquals(PortalScrapeStatus.SUCCESS, dh.getStatus());
+    assertEquals(12, dh.getRawFoundCount());
+    assertEquals(2, dh.getFilteredOutCount());
+    assertEquals(3, dh.getDeduplicatedCount());
+    assertEquals(7, dh.getItems().size());
+    assertEquals("Sikeres letöltés (12 letöltve → 7 megjelenítve)", dh.getMessage());
+  }
+
+  @Test
+  @DisplayName(
+      "aggregatePortalResultsByPortal jelzi ha minden letöltött hirdetés kiszűrésre került")
+  void testAggregatePortalResultsByPortalReportsAllFilteredOutAsEmptyWithRawCount() {
+    SearchPersistenceSynchronizer sync = createSynchronizer();
+
+    IngatlanItem dhItem =
+        TestFixtures.validResidentialItem("DH-1", "Hajdúszoboszló", 150_000_000L, 110.0, 4.0);
+    dhItem.setPortal("Duna House");
+    dhItem.setSource(PortalSource.of("Duna House"));
+
+    List<PortalScrapeResult> rawResults =
+        List.of(
+            PortalScrapeResult.builder()
+                .portalId("dh")
+                .portalName("Duna House")
+                .status(PortalScrapeStatus.SUCCESS)
+                .items(List.of(dhItem))
+                .executionTimeMs(300L)
+                .build());
+
+    List<PortalScrapeResult> aggregated =
+        sync.aggregatePortalResultsByPortal(rawResults, List.of(), List.of());
+
+    assertEquals(1, aggregated.size());
+    PortalScrapeResult dh = aggregated.getFirst();
+    assertEquals(PortalScrapeStatus.EMPTY, dh.getStatus());
+    assertEquals(1, dh.getRawFoundCount());
+    assertEquals(1, dh.getFilteredOutCount());
+    assertEquals(0, dh.getDeduplicatedCount());
+    assertEquals(0, dh.getItems().size());
+    assertEquals("1 találat letöltve, de mind kiszűrve a feltételek alapján", dh.getMessage());
+  }
 }

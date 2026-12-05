@@ -115,20 +115,26 @@ public class SearchPersistenceSynchronizer {
 
   public List<PortalScrapeResult> aggregatePortalResultsByPortal(
       List<PortalScrapeResult> allScrapeResults, List<IngatlanItem> relevantItems) {
+    return aggregatePortalResultsByPortal(allScrapeResults, null, relevantItems);
+  }
+
+  public List<PortalScrapeResult> aggregatePortalResultsByPortal(
+      List<PortalScrapeResult> allScrapeResults,
+      List<IngatlanItem> liveFilteredItems,
+      List<IngatlanItem> relevantItems) {
     if (allScrapeResults == null || allScrapeResults.isEmpty()) {
       return List.of();
     }
     Map<String, List<PortalScrapeResult>> grouped = new LinkedHashMap<>();
     for (PortalScrapeResult pr : allScrapeResults) {
       if (pr != null) {
-        String key = resolveGroupKey(pr);
-        grouped.computeIfAbsent(key, k -> new ArrayList<>()).add(pr);
+        grouped.computeIfAbsent(resolveGroupKey(pr), k -> new ArrayList<>()).add(pr);
       }
     }
 
     List<PortalScrapeResult> aggregated = new ArrayList<>(grouped.size());
     for (List<PortalScrapeResult> group : grouped.values()) {
-      aggregated.add(buildAggregatedResult(group, relevantItems));
+      aggregated.add(buildAggregatedResult(group, liveFilteredItems, relevantItems));
     }
     return aggregated;
   }
@@ -212,7 +218,9 @@ public class SearchPersistenceSynchronizer {
   }
 
   private PortalScrapeResult buildAggregatedResult(
-      List<PortalScrapeResult> group, List<IngatlanItem> relevantItems) {
+      List<PortalScrapeResult> group,
+      List<IngatlanItem> liveFilteredItems,
+      List<IngatlanItem> relevantItems) {
     PortalScrapeResult first = group.get(0);
     String portalId = first.getPortalId();
     String portalName = first.getPortalName();
@@ -223,7 +231,15 @@ public class SearchPersistenceSynchronizer {
                 .filter(item -> matchesPortal(item, portalId, portalName))
                 .toList();
 
-    GroupScrapeMetrics metrics = evaluateGroupMetrics(group);
+    GroupScrapeMetrics metrics = GroupScrapeMetrics.from(group);
+    int rawCount = metrics.rawFoundCount;
+    int displayedCount = portalRelevantItems.size();
+    int liveAfterFilter =
+        liveFilteredItems != null
+            ? Math.min(rawCount, countMatchingItems(liveFilteredItems, portalId, portalName))
+            : Math.min(rawCount, displayedCount);
+    int filteredOutCount = Math.max(0, rawCount - liveAfterFilter);
+    int deduplicatedCount = Math.max(0, liveAfterFilter - displayedCount);
     ScrapeStatusDetails statusDetails = resolveStatusDetails(portalRelevantItems, metrics, first);
 
     return PortalScrapeResult.builder()
@@ -231,88 +247,110 @@ public class SearchPersistenceSynchronizer {
         .portalName(portalName)
         .status(statusDetails.status())
         .items(new ArrayList<>(portalRelevantItems))
-        .fallbackUrl(metrics.fallbackUrl())
+        .fallbackUrl(metrics.fallbackUrl)
         .message(statusDetails.message())
-        .executionTimeMs(metrics.totalExecutionMs())
+        .executionTimeMs(metrics.totalExecutionMs)
         .httpStatusCode(statusDetails.httpStatusCode())
         .technicalDetails(statusDetails.technicalDetails())
+        .rawFoundCount(rawCount)
+        .filteredOutCount(filteredOutCount)
+        .deduplicatedCount(deduplicatedCount)
         .build();
   }
 
-  private GroupScrapeMetrics evaluateGroupMetrics(List<PortalScrapeResult> group) {
-    GroupMetricsAccumulator acc = new GroupMetricsAccumulator();
-    for (PortalScrapeResult pr : group) {
-      acc.accumulate(pr);
+  private int countMatchingItems(List<IngatlanItem> items, String portalId, String portalName) {
+    int count = 0;
+    for (IngatlanItem item : items) {
+      if (matchesPortal(item, portalId, portalName)) {
+        count++;
+      }
     }
-    return acc.toMetrics();
+    return count;
   }
 
   private ScrapeStatusDetails resolveStatusDetails(
       List<IngatlanItem> items, GroupScrapeMetrics metrics, PortalScrapeResult first) {
     if (!items.isEmpty()) {
-      String baseMsg = "Sikeres letöltés (" + items.size() + " találat)";
+      String baseMsg = formatSuccessMessage(metrics.rawFoundCount, items.size());
       String msg =
-          metrics.hasFailed() || metrics.hasBotProtected()
+          metrics.hasFailed || metrics.hasBotProtected
               ? baseMsg
                   + " • részleges hiba: "
-                  + (metrics.errorMessage() != null ? metrics.errorMessage() : "egyes városok nem érhetők el")
+                  + (metrics.errorMessage != null
+                      ? metrics.errorMessage
+                      : "egyes városok nem érhetők el")
               : baseMsg;
       String tech =
-          metrics.technicalDetails() != null ? metrics.technicalDetails() : "Sikeres HTTP 200 válasz";
+          metrics.technicalDetails != null ? metrics.technicalDetails : "Sikeres HTTP 200 válasz";
       return new ScrapeStatusDetails(PortalScrapeStatus.SUCCESS, msg, 200, tech);
     }
-    if (metrics.hasFailed()) {
+    if (metrics.hasFailed) {
       return resolveFailedDetails(metrics);
     }
-    if (metrics.hasBotProtected()) {
+    if (metrics.hasBotProtected) {
       return resolveBotProtectedDetails(metrics);
     }
-    if (metrics.hasSpaFallback()) {
+    if (metrics.hasSpaFallback) {
       return resolveSpaFallbackDetails(metrics);
     }
     return resolveEmptyStatusDetails(metrics, first);
   }
 
+  private String formatSuccessMessage(int rawFoundCount, int displayedCount) {
+    if (rawFoundCount == 0) {
+      return "Adatbázis fallback (" + displayedCount + " mentett találat)";
+    }
+    if (rawFoundCount == displayedCount) {
+      return "Sikeres letöltés (" + displayedCount + " találat)";
+    }
+    return "Sikeres letöltés (" + rawFoundCount + " letöltve → " + displayedCount + " megjelenítve)";
+  }
+
   private ScrapeStatusDetails resolveFailedDetails(GroupScrapeMetrics metrics) {
     return new ScrapeStatusDetails(
         PortalScrapeStatus.FAILED,
-        metrics.errorMessage() != null ? metrics.errorMessage() : "Hiba a letöltés során",
-        metrics.httpStatusCode() != null ? metrics.httpStatusCode() : 500,
-        metrics.technicalDetails() != null ? metrics.technicalDetails() : metrics.errorMessage());
+        metrics.errorMessage != null ? metrics.errorMessage : "Hiba a letöltés során",
+        metrics.httpStatusCode != null ? metrics.httpStatusCode : 500,
+        metrics.technicalDetails != null ? metrics.technicalDetails : metrics.errorMessage);
   }
 
   private ScrapeStatusDetails resolveBotProtectedDetails(GroupScrapeMetrics metrics) {
     return new ScrapeStatusDetails(
         PortalScrapeStatus.BOT_PROTECTED,
-        metrics.errorMessage() != null
-            ? metrics.errorMessage()
+        metrics.errorMessage != null
+            ? metrics.errorMessage
             : "Cloudflare WAF bot-védelem aktív; közvetlen keresőlink biztosítva",
-        metrics.httpStatusCode() != null ? metrics.httpStatusCode() : 403,
-        metrics.technicalDetails() != null
-            ? metrics.technicalDetails()
+        metrics.httpStatusCode != null ? metrics.httpStatusCode : 403,
+        metrics.technicalDetails != null
+            ? metrics.technicalDetails
             : "HTTP 403 Forbidden / Cloudflare Turnstile JavaScript challenge detektálva");
   }
 
   private ScrapeStatusDetails resolveSpaFallbackDetails(GroupScrapeMetrics metrics) {
     return new ScrapeStatusDetails(
         PortalScrapeStatus.SPA_FALLBACK,
-        metrics.errorMessage() != null
-            ? metrics.errorMessage()
+        metrics.errorMessage != null
+            ? metrics.errorMessage
             : "Kliensoldali SPA alkalmazás; közvetlen portállink biztosítva",
-        metrics.httpStatusCode() != null ? metrics.httpStatusCode() : 200,
-        metrics.technicalDetails() != null
-            ? metrics.technicalDetails()
+        metrics.httpStatusCode != null ? metrics.httpStatusCode : 200,
+        metrics.technicalDetails != null
+            ? metrics.technicalDetails
             : "Dinamikus kliensoldali JavaScript renderelés szükséges");
   }
 
   private ScrapeStatusDetails resolveEmptyStatusDetails(
       GroupScrapeMetrics metrics, PortalScrapeResult first) {
-    String msg =
-        metrics.hasSuccess()
-            ? "0 találat a megadott szűrőkre"
-            : (first.getMessage() != null
-                ? first.getMessage()
-                : "Nincs találat a megadott feltételekkel");
+    String msg;
+    if (metrics.rawFoundCount > 0) {
+      msg = metrics.rawFoundCount + " találat letöltve, de mind kiszűrve a feltételek alapján";
+    } else if (metrics.hasSuccess) {
+      msg = "0 találat a megadott szűrőkre";
+    } else {
+      msg =
+          first.getMessage() != null
+              ? first.getMessage()
+              : "Nincs találat a megadott feltételekkel";
+    }
     int code = first.getHttpStatusCode() != null ? first.getHttpStatusCode() : 200;
     String tech =
         first.getTechnicalDetails() != null
@@ -321,19 +359,33 @@ public class SearchPersistenceSynchronizer {
     return new ScrapeStatusDetails(PortalScrapeStatus.EMPTY, msg, code, tech);
   }
 
-  private static class GroupMetricsAccumulator {
-    private long totalExecutionMs = 0L;
-    private String fallbackUrl = null;
-    private String errorMessage = null;
-    private Integer httpStatusCode = null;
-    private String technicalDetails = null;
-    private boolean hasFailed = false;
-    private boolean hasBotProtected = false;
-    private boolean hasSpaFallback = false;
-    private boolean hasSuccess = false;
+  private static final class GroupScrapeMetrics {
+    private long totalExecutionMs;
+    private int rawFoundCount;
+    private String fallbackUrl;
+    private String errorMessage;
+    private Integer httpStatusCode;
+    private String technicalDetails;
+    private boolean hasFailed;
+    private boolean hasBotProtected;
+    private boolean hasSpaFallback;
+    private boolean hasSuccess;
 
-    void accumulate(PortalScrapeResult pr) {
+    static GroupScrapeMetrics from(List<PortalScrapeResult> group) {
+      GroupScrapeMetrics m = new GroupScrapeMetrics();
+      for (PortalScrapeResult pr : group) {
+        m.accumulate(pr);
+      }
+      return m;
+    }
+
+    private void accumulate(PortalScrapeResult pr) {
       totalExecutionMs += Math.max(0L, pr.getExecutionTimeMs());
+      int prRaw =
+          pr.getRawFoundCount() != null
+              ? pr.getRawFoundCount()
+              : (pr.getItems() != null ? pr.getItems().size() : 0);
+      rawFoundCount += Math.max(0, prRaw);
       if (fallbackUrl == null && pr.getFallbackUrl() != null && !pr.getFallbackUrl().isBlank()) {
         fallbackUrl = pr.getFallbackUrl();
       }
@@ -367,31 +419,7 @@ public class SearchPersistenceSynchronizer {
         technicalDetails = pr.getTechnicalDetails();
       }
     }
-
-    GroupScrapeMetrics toMetrics() {
-      return new GroupScrapeMetrics(
-          totalExecutionMs,
-          fallbackUrl,
-          errorMessage,
-          httpStatusCode,
-          technicalDetails,
-          hasFailed,
-          hasBotProtected,
-          hasSpaFallback,
-          hasSuccess);
-    }
   }
-
-  private record GroupScrapeMetrics(
-      long totalExecutionMs,
-      String fallbackUrl,
-      String errorMessage,
-      Integer httpStatusCode,
-      String technicalDetails,
-      boolean hasFailed,
-      boolean hasBotProtected,
-      boolean hasSpaFallback,
-      boolean hasSuccess) {}
 
   private record ScrapeStatusDetails(
       PortalScrapeStatus status,

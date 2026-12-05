@@ -267,7 +267,8 @@ export function useSearch() {
     if (!silent) {
       setIsSearchPending(true)
     }
-    const effectiveCriteria = { ...criteria, ...(overrideCriteria || {}) }
+    const latestCriteria = useFilterStore.getState().criteria
+    const effectiveCriteria = { ...latestCriteria, ...(overrideCriteria || {}) }
     markCriteriaExecuted(effectiveCriteria)
     searchMutation.mutate({
       criteria: effectiveCriteria,

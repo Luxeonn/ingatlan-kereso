@@ -48,12 +48,12 @@ describe('PropertyCard component (#270)', () => {
     expect(screen.getByTestId('new-construction-badge')).toBeTruthy()
 
     // Details drawer button is present on the card face (#270)
-    // Portal badge is present on thumbnail overlay (#288, #302)
+    // Portal badge is present on thumbnail bottom-left glass overlay (#535)
     const portalBadge = screen.getByTestId('property-portal-badge')
     expect(portalBadge.textContent).toContain('Duna House')
     expect(portalBadge.className).toContain('absolute')
-    expect(portalBadge.className).toContain('top-2')
-    expect(portalBadge.className).toContain('left-2')
+    expect(portalBadge.className).toContain('bottom-2.5')
+    expect(portalBadge.className).toContain('left-2.5')
 
     // Details drawer button is present on the card face (#270, #288)
     const detailsBtn = screen.getByTestId('details-button')
@@ -63,9 +63,9 @@ describe('PropertyCard component (#270)', () => {
     const img = screen.getByRole('img') as HTMLImageElement
     expect(img.getAttribute('src')).toBe('https://dh.hu/images/test-1.jpg')
 
-    // Title of new unseen item has pulse-title class
+    // Title of new unseen item must NOT have removed pulse-title animation class (#535)
     const titleEl = screen.getByText('Szép felújított lakás Debrecen belvárosában')
-    expect(titleEl.className).toContain('pulse-title')
+    expect(titleEl.className).not.toContain('pulse-title')
   })
 
   it('shows fallback placeholder with portal name when imageUrl is missing or fails to load', () => {
@@ -174,13 +174,17 @@ describe('PropertyCard component (#270)', () => {
 
     render(<PropertyCard item={multiItem} onMarkViewed={() => {}} />)
 
-    // 1. Prominent source count badge is rendered on details button
+    // 1. Prominent source count badge is rendered as a non-clickable visual capsule, while Részletek button remains visible
     const badge = screen.getByTestId('sources-count-badge')
     expect(badge).toBeTruthy()
+    expect(badge.tagName).toBe('SPAN')
     expect(badge.textContent).toContain('3 forrás')
-    expect(badge.getAttribute('aria-expanded')).toBe('false')
-    expect(badge.getAttribute('aria-controls')).toBe('drawer-multi-item-123')
-    expect(badge.getAttribute('aria-label')).toBe('3 forrás megjelenítése')
+
+    const detailsBtn = screen.getByTestId('details-button')
+    expect(detailsBtn).toBeTruthy()
+    expect(detailsBtn.getAttribute('aria-expanded')).toBe('false')
+    expect(detailsBtn.getAttribute('aria-controls')).toBe('drawer-multi-item-123')
+    expect(detailsBtn.getAttribute('aria-label')).toBe('Részletek és források megjelenítése')
 
     // 2. Primary highlighted price is the lowest ACTIVE price (72 M Ft, not the 68M inactive)
     expect(screen.getByText('72 M Ft')).toBeTruthy()
@@ -188,16 +192,16 @@ describe('PropertyCard component (#270)', () => {
     // 3. Drawer is initially not rendered
     expect(screen.queryByTestId('multi-source-drawer')).toBeNull()
 
-    // 4. Click badge to expand drawer
-    fireEvent.click(badge)
-    expect(badge.getAttribute('aria-expanded')).toBe('true')
+    // 4. Click Részletek button to expand drawer
+    fireEvent.click(detailsBtn)
+    expect(detailsBtn.getAttribute('aria-expanded')).toBe('true')
     const drawer = screen.getByTestId('multi-source-drawer')
     expect(drawer).toBeTruthy()
     expect(drawer.getAttribute('id')).toBe('drawer-multi-item-123')
 
-    // 5. Click badge again to collapse drawer
-    fireEvent.click(badge)
-    expect(badge.getAttribute('aria-expanded')).toBe('false')
+    // 5. Click Részletek button again to collapse drawer
+    fireEvent.click(detailsBtn)
+    expect(detailsBtn.getAttribute('aria-expanded')).toBe('false')
     expect(screen.queryByTestId('multi-source-drawer')).toBeNull()
   })
 
@@ -213,35 +217,35 @@ describe('PropertyCard component (#270)', () => {
     }
 
     render(<PropertyCard item={multiItem} onMarkViewed={() => {}} />)
-    const badge = screen.getByTestId('sources-count-badge')
+    const detailsBtn = screen.getByTestId('details-button')
 
     // Click 1: Open
-    fireEvent.click(badge)
-    expect(badge.getAttribute('aria-expanded')).toBe('true')
+    fireEvent.click(detailsBtn)
+    expect(detailsBtn.getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByTestId('multi-source-drawer')).toBeTruthy()
 
     // Click 2: Close
-    fireEvent.click(badge)
-    expect(badge.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(detailsBtn)
+    expect(detailsBtn.getAttribute('aria-expanded')).toBe('false')
     expect(screen.queryByTestId('multi-source-drawer')).toBeNull()
 
     // Click 3: Open
-    fireEvent.click(badge)
-    expect(badge.getAttribute('aria-expanded')).toBe('true')
+    fireEvent.click(detailsBtn)
+    expect(detailsBtn.getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByTestId('multi-source-drawer')).toBeTruthy()
 
     // Click 4: Close
-    fireEvent.click(badge)
-    expect(badge.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(detailsBtn)
+    expect(detailsBtn.getAttribute('aria-expanded')).toBe('false')
     expect(screen.queryByTestId('multi-source-drawer')).toBeNull()
 
     // Click 5: Open
-    fireEvent.click(badge)
-    expect(badge.getAttribute('aria-expanded')).toBe('true')
+    fireEvent.click(detailsBtn)
+    expect(detailsBtn.getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByTestId('multi-source-drawer')).toBeTruthy()
   })
 
-  it('clicking source count badge stops event propagation to card container', () => {
+  it('clicking Részletek button on multi-source card stops event propagation to card container', () => {
     vi.stubGlobal('open', vi.fn())
     const handleMarkViewed = vi.fn()
 
@@ -256,11 +260,11 @@ describe('PropertyCard component (#270)', () => {
     }
 
     render(<PropertyCard item={multiItem} onMarkViewed={handleMarkViewed} />)
-    const badge = screen.getByTestId('sources-count-badge')
+    const detailsBtn = screen.getByTestId('details-button')
 
-    fireEvent.click(badge)
+    fireEvent.click(detailsBtn)
 
-    // Verify window.open was NOT triggered by clicking the badge
+    // Verify window.open was NOT triggered by clicking the details button
     expect(window.open).not.toHaveBeenCalled()
     expect(handleMarkViewed).not.toHaveBeenCalled()
   })
@@ -423,15 +427,21 @@ describe('PropertyCard component (#270)', () => {
     )
 
     const card = screen.getByTestId('property-card')
-    const triggerBtn = screen.getByTestId('sources-count-badge')
+    const triggerBtn = screen.getByTestId('details-button')
 
     // 1. Open modal in grid view
     fireEvent.click(triggerBtn)
+
+    const backdrop = screen.getByTestId('property-details-modal-backdrop')
+    expect(backdrop.className).toContain('items-center')
+    expect(backdrop.className).toContain('justify-center')
 
     const modal = screen.getByTestId('property-details-modal')
     expect(modal).toBeTruthy()
     expect(modal.getAttribute('role')).toBe('dialog')
     expect(modal.getAttribute('aria-modal')).toBe('true')
+    expect(modal.className).toContain('rounded-2xl')
+    expect(modal.textContent).not.toContain('Side-Peek Inspector')
 
     // AC1: Drawer is rendered inside the portal modal, NOT inside the card container (preventing grid row height stretch)
     const drawer = screen.getByTestId('multi-source-drawer')
@@ -591,5 +601,13 @@ describe('PropertyCard component (#270)', () => {
     expect(openSpy).toHaveBeenCalledWith('https://dh.hu/ingatlan/123')
     expect(onMarkViewed).toHaveBeenCalledWith('https://dh.hu/ingatlan/123')
     expect(screen.queryByTestId('property-details-modal')).toBeNull()
+  })
+
+  it('uses w-64 h-36 thumbnail dimensions in list view so top capsules do not crowd (#535)', () => {
+    render(<PropertyCard item={mockItem} onMarkViewed={() => {}} viewMode="list" />)
+    const thumb = screen.getByTestId('property-thumbnail')
+    expect(thumb.className).toContain('w-64')
+    expect(thumb.className).toContain('h-36')
+    expect(thumb.className).not.toContain('w-52')
   })
 })
