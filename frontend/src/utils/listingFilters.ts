@@ -121,9 +121,70 @@ function buildSearchableText(item: IngatlanItem): string {
   )
 }
 
-function matchesQuickSearch(item: IngatlanItem, tokens: string[]): boolean {
+interface ParsedQuickSearch {
+  exactSqmPrices: number[]
+  exactAreas: number[]
+  exactRooms: number[]
+  tokens: string[]
+}
+
+const SQM_PRICE_PATTERN = /(?:^|\s)(\d{1,3}(?:\s+\d{3})+|\d+)\s*ft\/m2(?=\s|$)/g
+const AREA_PATTERN = /(?:^|\s)(\d+(?:[.,]\d+)?)\s*m2(?=\s|$)/g
+const ROOMS_PATTERN = /(?:^|\s)(\d+(?:[.,]\d+)?)\s*szob(?:a|as)(?=\s|$)/g
+
+function parseQuickSearchQuery(normalizedQuery: string): ParsedQuickSearch {
+  const exactSqmPrices: number[] = []
+  const exactAreas: number[] = []
+  const exactRooms: number[] = []
+
+  let remaining = normalizedQuery.replace(/\u00a0/g, ' ').replace(/²/g, '2')
+
+  remaining = remaining.replace(SQM_PRICE_PATTERN, (_m, digits: string) => {
+    const val = Number(digits.replace(/\s+/g, ''))
+    if (Number.isFinite(val) && val > 0) exactSqmPrices.push(Math.round(val))
+    return ' '
+  })
+
+  remaining = remaining.replace(AREA_PATTERN, (_m, num: string) => {
+    const val = Number(num.replace(',', '.'))
+    if (Number.isFinite(val) && val > 0) exactAreas.push(Math.round(val))
+    return ' '
+  })
+
+  remaining = remaining.replace(ROOMS_PATTERN, (_m, num: string) => {
+    const val = Number(num.replace(',', '.'))
+    if (Number.isFinite(val) && val > 0) exactRooms.push(val)
+    return ' '
+  })
+
+  const tokens = remaining.trim().split(/\s+/).filter(Boolean)
+  return { exactSqmPrices, exactAreas, exactRooms, tokens }
+}
+
+function matchesStructuredQuickSearch(item: IngatlanItem, parsed: ParsedQuickSearch): boolean {
+  if (parsed.exactRooms.length > 0) {
+    const roomCount = item.detailsInfo?.roomCount
+    if (typeof roomCount !== 'number' || Number.isNaN(roomCount)) return false
+    if (!parsed.exactRooms.every((target) => roomCount === target)) return false
+  }
+  if (parsed.exactAreas.length > 0) {
+    const area = item.detailsInfo?.areaSquareMeters
+    if (typeof area !== 'number' || Number.isNaN(area)) return false
+    if (!parsed.exactAreas.every((target) => Math.round(area) === target)) return false
+  }
+  if (parsed.exactSqmPrices.length > 0) {
+    const sqm = getEffectiveSqmPrice(item)
+    if (typeof sqm !== 'number' || Number.isNaN(sqm)) return false
+    if (!parsed.exactSqmPrices.every((target) => Math.round(sqm) === target)) return false
+  }
+  return true
+}
+
+function matchesQuickSearch(item: IngatlanItem, parsed: ParsedQuickSearch): boolean {
+  if (!matchesStructuredQuickSearch(item, parsed)) return false
+  if (parsed.tokens.length === 0) return true
   const searchable = buildSearchableText(item)
-  return tokens.every((tok) => searchable.includes(tok))
+  return parsed.tokens.every((tok) => searchable.includes(tok))
 }
 
 export interface ItemFilterOptions {
@@ -221,8 +282,8 @@ export function applyItemFilters(rawItems: IngatlanItem[], options: ItemFilterOp
 
   const q = normalizeSearchText(options.quickSearchQuery).trim()
   if (q) {
-    const tokens = q.split(/\s+/).filter(Boolean)
-    items = items.filter((item) => matchesQuickSearch(item, tokens))
+    const parsed = parseQuickSearchQuery(q)
+    items = items.filter((item) => matchesQuickSearch(item, parsed))
   }
 
   return items
