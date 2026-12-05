@@ -24,7 +24,8 @@ public class IngatlanComUrlBuilder implements PortalUrlBuilder {
     segments.add("elado");
     segments.add(typeSlug);
 
-    String areaSlug = buildRangeSlug(safe.getMinArea(), safe.getMaxArea(), "m2");
+    String areaUnit = "telek".equals(typeSlug) ? "m2telek" : "m2";
+    String areaSlug = buildRangeSlug(safe.getMinArea(), safe.getMaxArea(), areaUnit);
     if (!areaSlug.isEmpty()) {
       segments.add(areaSlug);
     }

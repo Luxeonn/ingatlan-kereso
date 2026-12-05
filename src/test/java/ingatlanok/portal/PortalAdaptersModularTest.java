@@ -481,10 +481,11 @@ class PortalAdaptersModularTest {
         "https://dh.hu/elado-ingatlan/telek/hajdu-bihar-megye/hajduszoboszlo/-/20-mFt-tol/500--m2",
         new DunaHouseUrlBuilder().buildSearchUrl(minOnly));
     assertEquals(
-        "https://www.oc.hu/ingatlanok/lista/jelleg:telek;ertekesites:elado;ar:20~;elhelyezkedes:hajduszoboszlo;meret:500~",
+        "https://www.oc.hu/ingatlanok/lista/jelleg:telek;ertekesites:elado;ar:20~;"
+            + "elhelyezkedes:hajduszoboszlo;telekMeret:500~",
         new OtthonCentrumUrlBuilder().buildSearchUrl(minOnly));
     assertEquals(
-        "https://ingatlan.com/lista/elado+telek+500-m2-tol+20-mFt-tol+hajduszoboszlo",
+        "https://ingatlan.com/lista/elado+telek+500-m2telek-tol+20-mFt-tol+hajduszoboszlo",
         new IngatlanComUrlBuilder().buildSearchUrl(minOnly));
     assertEquals(
         "https://www.ingatlanbazar.hu/ingatlan-Hajduszoboszlo-Elado-Telek-20-millio-Ft-tol"
@@ -528,7 +529,7 @@ class PortalAdaptersModularTest {
     PortalScrapeResult icBot = TestFixtures.ingatlanComEngine().scrape(minOnly, u -> null);
     assertEquals(PortalScrapeStatus.BOT_PROTECTED, icBot.getStatus());
     assertEquals(
-        "https://ingatlan.com/lista/elado+telek+500-m2-tol+20-mFt-tol+hajduszoboszlo",
+        "https://ingatlan.com/lista/elado+telek+500-m2telek-tol+20-mFt-tol+hajduszoboszlo",
         icBot.getFallbackUrl());
   }
 

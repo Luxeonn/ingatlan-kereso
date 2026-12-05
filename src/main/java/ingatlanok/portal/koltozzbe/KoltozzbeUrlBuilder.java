@@ -29,11 +29,13 @@ public class KoltozzbeUrlBuilder implements PortalUrlBuilder {
     if (safe.getMaxPriceMillion() != null) {
       params.add("p2=" + safe.getMaxPriceMillion() * 1_000_000L);
     }
+    String minAreaKey = "telek".equals(typeSlug) ? "l1" : "a1";
+    String maxAreaKey = "telek".equals(typeSlug) ? "l2" : "a2";
     if (safe.getMinArea() != null) {
-      params.add("a1=" + safe.getMinArea());
+      params.add(minAreaKey + "=" + safe.getMinArea());
     }
     if (safe.getMaxArea() != null) {
-      params.add("a2=" + safe.getMaxArea());
+      params.add(maxAreaKey + "=" + safe.getMaxArea());
     }
 
     if (params.isEmpty()) {
