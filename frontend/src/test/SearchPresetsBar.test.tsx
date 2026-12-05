@@ -309,4 +309,34 @@ describe('SearchPresetsBar component', () => {
 
     expect(screen.getByText('Nem sikerült betölteni a keresési sablonokat.')).toBeTruthy()
   })
+
+  it('renders standalone card layout by default and does not trigger onSearch when saving a preset (#394, #545)', () => {
+    const onSearch = vi.fn()
+    render(<SearchPresetsBar onSearch={onSearch} />)
+
+    const container = screen.getByTestId('search-presets-bar')
+    expect(container.getAttribute('data-layout')).toBe('card')
+
+    fireEvent.click(screen.getByTestId('save-preset-button'))
+    fireEvent.click(screen.getByTitle('Mentés sablonként'))
+    expect(onSearch).not.toHaveBeenCalled()
+  })
+
+  it('renders compact rail layout with preset count and expands sidebar on click (#545)', () => {
+    vi.mocked(usePresetsModule.usePresets).mockReturnValue({
+      data: mockPresets,
+      isLoading: false,
+    } as unknown as ReturnType<typeof usePresetsModule.usePresets>)
+
+    const onExpandSidebar = vi.fn()
+    render(<SearchPresetsBar onSearch={vi.fn()} layout="rail" onExpandSidebar={onExpandSidebar} />)
+
+    const container = screen.getByTestId('search-presets-bar')
+    expect(container.getAttribute('data-layout')).toBe('rail')
+
+    const expandBtn = screen.getByTestId('presets-rail-expand-btn')
+    expect(expandBtn.textContent).toContain('2')
+    fireEvent.click(expandBtn)
+    expect(onExpandSidebar).toHaveBeenCalledTimes(1)
+  })
 })

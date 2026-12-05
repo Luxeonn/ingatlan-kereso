@@ -18,10 +18,15 @@ import {
   PresetEditForm,
   PresetChip,
   PresetCreateForm,
+  SearchPresetsRailCard,
 } from './SearchPresetsBarParts'
+
+export type SearchPresetsLayout = 'card' | 'rail'
 
 interface SearchPresetsBarProps {
   onSearch: () => void
+  layout?: SearchPresetsLayout
+  onExpandSidebar?: () => void
 }
 
 function generateDefaultName(criteria: ReturnType<typeof useFilterStore.getState>['criteria']): string {
@@ -41,7 +46,43 @@ function generateDefaultName(criteria: ReturnType<typeof useFilterStore.getState
   return `${city} ${typeStr} ${criteria.minPriceMillion}-${criteria.maxPriceMillion}M`
 }
 
-export const SearchPresetsBar: FC<SearchPresetsBarProps> = ({ onSearch }) => {
+interface PresetListStatusProps {
+  isLoading: boolean
+  isError: boolean
+  isEmpty: boolean
+}
+
+const PresetListStatus: FC<PresetListStatusProps> = ({ isLoading, isError, isEmpty }) => {
+  if (isLoading) {
+    return (
+      <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
+        <Loader2 className="h-3 w-3 animate-spin text-blue-600" />
+        <span>Betöltés...</span>
+      </div>
+    )
+  }
+  if (isError) {
+    return (
+      <span role="alert" className="text-[11px] font-medium text-rose-700">
+        Nem sikerült betölteni a keresési sablonokat.
+      </span>
+    )
+  }
+  if (isEmpty) {
+    return (
+      <span className="text-[11px] text-[var(--text-secondary)] italic">
+        Nincsenek mentett sablonok.
+      </span>
+    )
+  }
+  return null
+}
+
+export const SearchPresetsBar: FC<SearchPresetsBarProps> = ({
+  onSearch,
+  layout = 'card',
+  onExpandSidebar,
+}) => {
   const { criteria, setCriteria } = useFilterStore()
   const { data, isLoading, isError } = usePresets()
   const presets = Array.isArray(data) ? data : []
@@ -178,17 +219,25 @@ export const SearchPresetsBar: FC<SearchPresetsBarProps> = ({ onSearch }) => {
     })
   }
 
+  if (layout === 'rail') {
+    return <SearchPresetsRailCard count={presets.length} onExpandSidebar={onExpandSidebar} />
+  }
+
+  const showBannerArea = Boolean(successMessage || errorMessage || isCreating)
+
   return (
-    <div
+    <section
       data-testid="search-presets-bar"
-      className="mt-2 rounded-xl border border-[var(--border-hairline)] bg-white/60 px-2.5 py-2"
+      data-layout="card"
+      aria-label="Keresési sablonok"
+      className="flex w-full shrink-0 flex-col rounded-2xl glass-chrome px-3 py-2.5"
     >
       <div className="flex items-center justify-between gap-1.5">
         <div className="flex min-w-0 items-center gap-1.5">
           <Bookmark className="h-3.5 w-3.5 shrink-0 text-[#0071e3]" />
-          <span className="truncate text-[11px] font-bold text-[var(--text-primary)]">
+          <h2 className="truncate text-xs font-extrabold tracking-tight text-[var(--text-primary)]">
             Keresési sablonok
-          </span>
+          </h2>
           {presets.length > 0 && (
             <span className="rounded-full border border-[var(--border-hairline)] bg-white/85 px-1.5 py-0.5 text-[10px] font-bold text-[var(--text-secondary)] tabular-nums">
               {presets.length}
@@ -209,7 +258,7 @@ export const SearchPresetsBar: FC<SearchPresetsBarProps> = ({ onSearch }) => {
         )}
       </div>
 
-      {(successMessage || errorMessage || isCreating) && (
+      {showBannerArea && (
         <div className="mt-1.5 flex flex-col gap-1.5">
           <PresetFeedbackBanners
             successMessage={successMessage}
@@ -234,24 +283,11 @@ export const SearchPresetsBar: FC<SearchPresetsBarProps> = ({ onSearch }) => {
       )}
 
       <div className="mt-1.5 flex max-h-24 flex-col gap-1 overflow-y-auto border-t border-[var(--border-hairline)] pt-1.5 text-xs">
-        {isLoading && (
-          <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
-            <Loader2 className="h-3 w-3 animate-spin text-blue-600" />
-            <span>Betöltés...</span>
-          </div>
-        )}
-
-        {isError && (
-          <span role="alert" className="text-[11px] font-medium text-rose-700">
-            Nem sikerült betölteni a keresési sablonokat.
-          </span>
-        )}
-
-        {!isLoading && !isError && presets.length === 0 && !isCreating && (
-          <span className="text-[11px] text-[var(--text-secondary)] italic">
-            Nincsenek mentett sablonok.
-          </span>
-        )}
+        <PresetListStatus
+          isLoading={isLoading}
+          isError={isError}
+          isEmpty={presets.length === 0 && !isCreating}
+        />
 
         {presets.map((preset) => {
           const isActive = activePresetId === preset.id
@@ -286,6 +322,6 @@ export const SearchPresetsBar: FC<SearchPresetsBarProps> = ({ onSearch }) => {
           )
         })}
       </div>
-    </div>
+    </section>
   )
 }
