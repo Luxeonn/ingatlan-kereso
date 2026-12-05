@@ -138,6 +138,10 @@ class IngatlanBazarAdapterTest {
     org.junit.jupiter.api.Assertions.assertFalse(
         apiUrl.contains("property_floor_area="),
         "TELEK API lekérdezésben nem szerepelhet property_floor_area: " + apiUrl);
+    assertEquals(
+        "https://www.ingatlanbazar.hu/ingatlan-Hajduszoboszlo-Elado-Telek-5-120-millio-Ft"
+            + "?property_location=1462&price_min=5&price_max=120&buildingSiteArea=95-2500&property__2=6",
+        builder.buildSearchUrl(telek));
 
     SearchCriteria garazs = new SearchCriteria();
     garazs.setCity("Hajdúszoboszló");

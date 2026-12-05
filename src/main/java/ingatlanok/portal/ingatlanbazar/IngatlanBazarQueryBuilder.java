@@ -39,7 +39,9 @@ public class IngatlanBazarQueryBuilder implements PortalUrlBuilder {
             .append(typeSlug);
 
     path.append(buildPricePathSlug(safe));
-    path.append(buildAreaPathSlug(safe));
+    if (!"telek".equals(rawType)) {
+      path.append(buildAreaPathSlug(safe));
+    }
 
     List<String> queryParams = new ArrayList<>();
     Optional<Integer> locId = IngatlanBazarLocationResolver.resolveLocationId(city);
