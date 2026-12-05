@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.regex.Pattern;
 
 import org.jsoup.nodes.Document;
@@ -51,6 +52,35 @@ public class JofogasRawParser implements HtmlListingParser {
     }
 
     return items;
+  }
+
+  public OptionalInt extractLastPage(Document document) {
+    if (document == null) {
+      return OptionalInt.empty();
+    }
+    Element script = document.selectFirst("script#__NEXT_DATA__");
+    if (script == null || script.data().isBlank()) {
+      return OptionalInt.empty();
+    }
+    try {
+      JsonNode pager =
+          JsonSupport.parse(script.data())
+              .path("props")
+              .path("pageProps")
+              .path("adList")
+              .path("pager");
+      if (!pager.isObject()) {
+        return OptionalInt.empty();
+      }
+      int lastPage = pager.path("last_page").asInt(0);
+      if (lastPage > 0) {
+        return OptionalInt.of(lastPage);
+      }
+      int pageCount = pager.path("page_count").asInt(0);
+      return pageCount > 0 ? OptionalInt.of(pageCount) : OptionalInt.empty();
+    } catch (Exception ignored) {
+      return OptionalInt.empty();
+    }
   }
 
   private RawPropertyListing parseSingleLink(Element a, Map<String, NextDataAd> nextDataAds) {

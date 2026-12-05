@@ -1,7 +1,12 @@
 package ingatlanok.portal.jofogas;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -10,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import ingatlanok.model.PortalScrapeResult;
 import ingatlanok.model.PortalScrapeStatus;
+import ingatlanok.model.PropertyType;
 import ingatlanok.model.SearchCriteria;
 import ingatlanok.testsupport.TestFixtures;
 
@@ -195,5 +201,45 @@ class JofogasPortalEngineTest {
     PortalScrapeResult result = engine.scrape(null, url -> null);
 
     assertEquals(PortalScrapeStatus.FAILED, result.getStatus());
+  }
+
+  @Test
+  @DisplayName("#555: Jófogás a __NEXT_DATA__ pager.last_page alapján megáll, nem kér 404-es következő oldalt")
+  void testJofogasStopsAtPagerLastPageWithoutFetchingNonexistentNextPage() {
+    String html =
+        "<html><head><script id=\"__NEXT_DATA__\" type=\"application/json\">"
+            + "{\"props\":{\"pageProps\":{\"adList\":{"
+            + "\"pager\":{\"first_page\":1,\"last_page\":1,\"current_page\":1,\"page_count\":1},"
+            + "\"ads\":[{\"list_id\":\"162573436\",\"subject\":\"560 nm-es telek eladó\","
+            + "\"price\":{\"value\":28000000},"
+            + "\"category_tree\":[{\"id\":\"1060\",\"name\":\"Telek, föld\"}],"
+            + "\"parameters\":[{\"key\":\"city\",\"values\":[{\"label\":\"Hajdúszoboszló\"}]},"
+            + "{\"key\":\"size\",\"values\":[{\"label\":\"560 m²\"}]}]}]}}}}</script></head>"
+            + "<body><a href=\"https://ingatlan.jofogas.hu/hajdu_bihar/telek_162573436.htm\">"
+            + "560 nm-es telek eladó 28 M Ft 560 m2</a></body></html>";
+    Document page1 = Jsoup.parse(html, JofogasUrlBuilder.BASE_URL);
+    List<String> requestedUrls = new ArrayList<>();
+
+    SearchCriteria criteria = new SearchCriteria();
+    criteria.setCity("Hajdúszoboszló");
+    criteria.setPropertyType(PropertyType.TELEK);
+
+    JofogasPortalEngine engine = TestFixtures.jofogasEngine();
+    PortalScrapeResult result =
+        engine.scrape(
+            criteria,
+            url -> {
+              requestedUrls.add(url);
+              return url.contains("o=2") ? null : page1;
+            });
+
+    assertEquals(PortalScrapeStatus.SUCCESS, result.getStatus());
+    assertEquals(1, requestedUrls.size(), "Nem szabad a nem létező 2. oldalt lekérni");
+    assertEquals(1, result.getItems().size());
+    String details = result.getTechnicalDetails() != null ? result.getTechnicalDetails() : "";
+    assertFalse(
+        details.contains("INTERMEDIATE_PAGE_"),
+        "Nem jelölheti részlegesnek a teljes 1 oldalas találatot: " + details);
+    assertTrue(details.contains("NO_MORE_PAGES"), "Várt stop ok: NO_MORE_PAGES, kapott: " + details);
   }
 }
