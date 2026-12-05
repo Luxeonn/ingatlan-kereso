@@ -5,6 +5,9 @@ import { useUiStore } from '../store/useUiStore'
 import { useFilterStore } from '../store/useFilterStore'
 import { createMockIngatlanItem } from './testFixtures'
 
+const virtualizerMeasureMock = vi.fn()
+const virtualizerMeasureElementMock = vi.fn()
+
 // Mock virtualizer so items render deterministically in jsdom
 vi.mock('@tanstack/react-virtual', () => ({
   useWindowVirtualizer: (options: { count: number }) => ({
@@ -16,7 +19,8 @@ vi.mock('@tanstack/react-virtual', () => ({
         key: String(index),
       })),
     getTotalSize: () => options.count * 100,
-    measureElement: () => {},
+    measure: virtualizerMeasureMock,
+    measureElement: virtualizerMeasureElementMock,
   }),
 }))
 
@@ -401,6 +405,101 @@ describe('ListingsGrid component', () => {
     expect(listRow?.className).toContain('hover:z-10')
     expect(listRow?.className).toContain('focus-within:z-20')
     expect(listRow?.className).toContain('has-[[data-testid="bargain-popover"]]:z-20')
+  })
+
+  it('re-measures mounted rows immediately when column count changes so tall rows do not overlap the next row', () => {
+    let activeWidth = 1360
+    let observerCallback: ResizeObserverCallback | null = null
+    let observedEl: Element | null = null
+
+    class MockResizeObserver implements ResizeObserver {
+      constructor(cb: ResizeObserverCallback) {
+        observerCallback = cb
+      }
+      observe = vi.fn((el: Element) => {
+        observedEl = el
+      })
+      unobserve = vi.fn()
+      disconnect = vi.fn()
+    }
+    vi.stubGlobal('ResizeObserver', MockResizeObserver)
+
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const isRow0 = this.getAttribute('data-index') === '0'
+      const height = isRow0 ? 490 : 440
+      return {
+        width: activeWidth,
+        height,
+        top: 0,
+        left: 0,
+        bottom: height,
+        right: activeWidth,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      }
+    })
+    const offsetHeightSpy = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.getAttribute('data-index') === '0' ? 490 : 440
+    })
+
+    try {
+      const tenItems = Array.from({ length: 10 }, (_, i) =>
+        createMockIngatlanItem({
+          id: `overlap-${i}`,
+          url: `https://dh.hu/overlap/${i}`,
+          title: `Ingatlan ${i}`,
+        }),
+      )
+
+      const { container } = render(
+        <ListingsGrid
+          items={tenItems}
+          rawItems={tenItems}
+          totalRawCount={10}
+          isLoading={false}
+          hasSearched={true}
+          onMarkViewed={onMarkViewed}
+          onTriggerSearch={onTriggerSearch}
+        />,
+      )
+
+      // 1360px -> 4 columns -> 3 rows
+      expect(container.querySelectorAll('[data-index]').length).toBe(3)
+      virtualizerMeasureMock.mockClear()
+      virtualizerMeasureElementMock.mockClear()
+
+      // Collapse sidebar -> container widens to 1560px -> 5 columns -> 2 rows
+      activeWidth = 1560
+      act(() => {
+        observerCallback?.(
+          [
+            {
+              target: observedEl!,
+              contentRect: { width: 1560, height: 950 } as DOMRectReadOnly,
+              borderBoxSize: [],
+              contentBoxSize: [],
+              devicePixelContentBoxSize: [],
+            },
+          ],
+          {} as ResizeObserver,
+        )
+      })
+
+      const mountedRows = Array.from(container.querySelectorAll<HTMLElement>('[data-index]'))
+      expect(mountedRows.length).toBe(2)
+      expect(virtualizerMeasureMock).toHaveBeenCalledTimes(1)
+      // Every mounted row must be immediately re-measured after measure() clears itemSizeCache
+      const measuredIndices = virtualizerMeasureElementMock.mock.calls
+        .map((call) => (call[0] as HTMLElement | null)?.getAttribute?.('data-index'))
+        .filter((idx): idx is string => idx !== null && idx !== undefined)
+      expect(measuredIndices).toContain('0')
+      expect(measuredIndices).toContain('1')
+    } finally {
+      offsetHeightSpy.mockRestore()
+    }
   })
 })
 

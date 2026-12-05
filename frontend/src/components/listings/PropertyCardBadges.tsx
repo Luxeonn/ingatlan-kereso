@@ -128,7 +128,7 @@ export const PropertyCardBadges: FC<PropertyCardBadgesProps> = (props) => {
   const showInlineNewPill = isListingNew(item) && hasQualifyingBargain(item)
 
   return (
-    <div className="flex items-center justify-between gap-2 min-h-[28px]">
+    <div className="flex flex-wrap items-center justify-between gap-1.5 min-h-[28px]">
       <div className="flex items-center gap-1.5 flex-wrap">
         {showInlineNewPill && (
           <span className="flex shrink-0 items-center gap-1 rounded-full bg-[var(--status-bargain-bg)] border border-emerald-500/30 px-2 py-0.5 text-[11px] font-bold text-[var(--status-bargain-fg)]">

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FC } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FC } from 'react'
 import { useWindowVirtualizer } from '@tanstack/react-virtual'
 import type { IngatlanItem } from '../../types/property'
 import { PropertyCard } from './PropertyCard'
@@ -97,11 +97,19 @@ const ListingsViewportBody: FC<ListingsViewportBodyProps> = (props) => {
     scrollMargin,
   })
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (typeof virtualizer.measure === 'function') {
       virtualizer.measure()
     }
-  }, [virtualizer, columns, viewMode])
+    const container = listRef.current
+    if (container && typeof virtualizer.measureElement === 'function') {
+      container.querySelectorAll<HTMLElement>('[data-index]').forEach((el) => {
+        if (el.offsetHeight > 0) {
+          virtualizer.measureElement(el)
+        }
+      })
+    }
+  }, [virtualizer, columns, viewMode, listRef])
 
   return (
     <div className="space-y-4">
