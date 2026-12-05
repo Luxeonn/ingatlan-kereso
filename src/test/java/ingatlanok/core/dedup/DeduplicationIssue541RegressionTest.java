@@ -202,6 +202,57 @@ class DeduplicationIssue541RegressionTest {
     assertFalse(engine.isMatch(ibSorhaz, ibIkerhaz), "URL-ben kódolt sorház vs ikerház eltérés tiltsa a mergelést");
   }
 
+  @Test
+  @DisplayName("#541: Ház altípus nélküli Ingatlan.com cím nem ütközhet új építésű ikerházzal eltérő flagnél")
+  void testUnspecifiedHouseSubtypeNotConflictingWithNewConstructionTwinHouse() {
+    // Bocskaikert 99M / 100 m2 / 2 szoba: Ingatlan.com (unspecified, new=false) + Koltozzbe + OC (new=true)
+    IngatlanItem ic99 = createHouse(
+        "ic-99", "Ingatlan.com", "https://ingatlan.com/35458499",
+        "Bocskaikert, Rákóczikert", "Bocskaikert", 100.0, 2.0, 99_000_000L, false);
+    IngatlanItem k99 = createHouse(
+        "k-99", "Költözzbe", "https://koltozzbe.hu/elado-ikerhaz-bocskaikert/h10849141",
+        "Eladó ikerház, Bocskaikerten 99 M Ft, 2 szobás", "Bocskaikert", 100.0, 2.0, 99_000_000L, true);
+    IngatlanItem oc99 = createHouse(
+        "oc-99", "Otthon Centrum", "https://www.oc.hu/ingatlanok/U0050130",
+        "Hamarosan átadásra kész állapot-IKERHÁZ-BOCSKAIKERT", "Bocskaikert", 100.0, 2.0, 99_000_000L, true);
+
+    assertTrue(
+        engine.isMatch(ic99, k99),
+        "Altípus nélküli Ingatlan.com (new=false) és Költözzbe ikerház (new=true) egyezik");
+    assertTrue(
+        engine.isMatch(ic99, oc99),
+        "Altípus nélküli Ingatlan.com (new=false) és OC ikerház (new=true) egyezik");
+    List<IngatlanItem> cluster99 = engine.deduplicateMultiSignal(List.of(ic99, k99, oc99));
+    assertEquals(1, cluster99.size(), "A 3 db 99M bocskaikerti 100 m2 ikerház 1 klaszterbe kell olvadjon");
+    assertEquals(3, cluster99.get(0).getSourcesCount());
+
+    // Bocskaikert 98M / 100 m2 / 3 szoba: Ingatlan.com (new=true) + Koltozzbe (new=false) + OC (new=true)
+    IngatlanItem ic98 = createHouse(
+        "ic-98", "Ingatlan.com", "https://ingatlan.com/35452139",
+        "Bocskaikert, Rákóczikert [Új építésű]", "Bocskaikert", 100.0, 3.0, 98_000_000L, true);
+    IngatlanItem k98 = createHouse(
+        "k-98", "Költözzbe", "https://koltozzbe.hu/elado-ikerhaz-bocskaikert/h10839502",
+        "Eladó ikerház, Bocskaikerten 98 M Ft, 3 szobás", "Bocskaikert", 100.0, 3.0, 98_000_000L, false);
+    IngatlanItem oc98 = createHouse(
+        "oc-98", "Otthon Centrum", "https://www.oc.hu/ingatlanok/U0050067",
+        "Új építésű ikerház-álomotthon, Bocskaikerten !", "Bocskaikert", 100.0, 3.0, 98_000_000L, true);
+
+    assertTrue(
+        engine.isMatch(ic98, k98),
+        "Altípus nélküli Ingatlan.com (new=true) és Költözzbe ikerház (new=false) egyezik");
+    List<IngatlanItem> cluster98 = engine.deduplicateMultiSignal(List.of(ic98, k98, oc98));
+    assertEquals(1, cluster98.size(), "A 3 db 98M bocskaikerti 100 m2 ikerház 1 klaszterbe kell olvadjon");
+    assertEquals(3, cluster98.get(0).getSourcesCount());
+
+    // Negative guard: explicit used csaladi haz vs new ikerhaz MUST STILL conflict
+    IngatlanItem usedFamilyHouse = createHouse(
+        "k-used-family", "Költözzbe", "https://koltozzbe.hu/elado-csaladi_haz-bocskaikert/h99999999",
+        "Eladó családi ház, Bocskaikerten 98 M Ft, 3 szobás", "Bocskaikert", 100.0, 3.0, 98_000_000L, false);
+    assertFalse(
+        engine.isMatch(usedFamilyHouse, oc98),
+        "Explicit használt családi ház és új építésű ikerház továbbra is ütközzön");
+  }
+
   private IngatlanItem createHouse(
       String id,
       String portal,

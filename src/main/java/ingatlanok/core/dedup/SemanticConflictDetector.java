@@ -185,7 +185,18 @@ public final class SemanticConflictDetector {
     }
     boolean attachedA = isTwinOrRowHouse(slugA);
     boolean attachedB = isTwinOrRowHouse(slugB);
-    return attachedA != attachedB;
+    boolean explicitNonAttachedA = isExplicitNonAttachedHouseText(slugA);
+    boolean explicitNonAttachedB = isExplicitNonAttachedHouseText(slugB);
+    return (attachedA && explicitNonAttachedB) || (attachedB && explicitNonAttachedA);
+  }
+
+  private static boolean isExplicitNonAttachedHouseText(String slug) {
+    if (isTwinOrRowHouse(slug)) {
+      return false;
+    }
+    return isDetachedHouse(slug)
+        || isGenericFamilyHouse(slug)
+        || ("-" + slug + "-").contains("-haz-");
   }
 
   private static boolean hasLotDiscrepancy(String textA, String textB) {
