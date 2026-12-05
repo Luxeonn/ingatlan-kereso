@@ -205,6 +205,7 @@ function buildGeometryDataset(): IngatlanItem[] {
       id: `rich-${n}`,
       url: `${template.url}-extra-${n}`,
       title: `${template.title} (#${n})`,
+      imageUrl: idx === 0 ? '' : template.imageUrl,
       sourcesCount: 1,
       sourceListings: undefined,
     }
@@ -331,10 +332,6 @@ async function assertBackdropBlurEnabled(locator: Locator, label: string): Promi
 }
 
 async function assertFallbackAndImageAssets(page: Page): Promise<void> {
-  const fallbackSvgs = page.locator('[data-testid="property-image-fallback"] svg')
-  expect(await fallbackSvgs.count()).toBeGreaterThan(0)
-  await expect(fallbackSvgs.first()).toBeVisible()
-
   const loadedImgs = page.locator('[data-testid="property-thumbnail"] img')
   const imgCount = Math.min(await loadedImgs.count(), 4)
   expect(imgCount).toBeGreaterThan(0)
@@ -345,6 +342,18 @@ async function assertFallbackAndImageAssets(page: Page): Promise<void> {
     })
     expect(ok, `Mocked thumbnail img[${i}] failed to load cleanly`).toBe(true)
   }
+
+  const fallbackSvgs = page.locator('[data-testid="property-image-fallback"] svg')
+  const excludeNoImageToggle = page.getByTestId('exclude-no-image-filter')
+  await expect(excludeNoImageToggle).toBeVisible()
+  await expect(fallbackSvgs).toHaveCount(0)
+
+  await excludeNoImageToggle.click()
+  await expect(fallbackSvgs.first()).toBeVisible()
+  expect(await fallbackSvgs.count()).toBeGreaterThan(0)
+
+  await excludeNoImageToggle.click()
+  await expect(fallbackSvgs).toHaveCount(0)
 }
 
 async function assertLightThemeAndLiquidGlassRubric(page: Page): Promise<void> {
