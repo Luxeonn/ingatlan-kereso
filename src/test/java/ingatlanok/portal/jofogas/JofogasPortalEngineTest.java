@@ -1,7 +1,12 @@
 package ingatlanok.portal.jofogas;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -10,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import ingatlanok.model.PortalScrapeResult;
 import ingatlanok.model.PortalScrapeStatus;
+import ingatlanok.model.PropertyType;
 import ingatlanok.model.SearchCriteria;
 import ingatlanok.testsupport.TestFixtures;
 
@@ -52,7 +58,7 @@ class JofogasPortalEngineTest {
   }
 
   @Test
-  @DisplayName("Jófogás URL generálás alapértelmezett megye és város hozzárendeléssel")
+  @DisplayName("#555: Jófogás TELEK URL generálás a hivatalos /telek-fold kategória-slugot használja")
   void testBuildSearchUrlDebrecenDefaults() {
     JofogasUrlBuilder urlBuilder = new JofogasUrlBuilder();
     SearchCriteria criteria = new SearchCriteria();
@@ -65,7 +71,68 @@ class JofogasPortalEngineTest {
 
     String url = urlBuilder.buildSearchUrl(criteria);
 
-    assertEquals("https://ingatlan.jofogas.hu/hajdu-bihar/debrecen/telek?st=s", url);
+    assertEquals("https://ingatlan.jofogas.hu/hajdu-bihar/debrecen/telek-fold?st=s", url);
+  }
+
+  @Test
+  @DisplayName("#555: Jófogás IPARI_KERESKEDELMI URL a hivatalos kategória-slugot használja")
+  void testBuildSearchUrlIndustrialCategorySlug() {
+    JofogasUrlBuilder urlBuilder = new JofogasUrlBuilder();
+    SearchCriteria criteria = new SearchCriteria();
+    criteria.setCity("Debrecen");
+    criteria.setPropertyType(ingatlanok.model.PropertyType.IPARI_KERESKEDELMI);
+    criteria.setMinPriceMillion(null);
+    criteria.setMaxPriceMillion(null);
+    criteria.setMinArea(null);
+    criteria.setMaxArea(null);
+
+    String url = urlBuilder.buildSearchUrl(criteria);
+
+    assertEquals(
+        "https://ingatlan.jofogas.hu/hajdu-bihar/debrecen/iroda-uzlethelyiseg-ipari-ingatlan?st=s",
+        url);
+  }
+
+  @Test
+  @DisplayName("#555: JofogasRawParser kinyeri a __NEXT_DATA__ category_tree kategóriát a típusbesoroláshoz")
+  void testJofogasRawParserExtractsCategoryTreeFromNextData() {
+    String html =
+        "<html><head><script id=\"__NEXT_DATA__\" type=\"application/json\">"
+            + "{\"props\":{\"pageProps\":{\"adList\":{\"ads\":["
+            + "{\"list_id\":\"160852448\",\"subject\":\"Étterem eladó Hajdúszoboszló Fürdőnegyed\","
+            + "\"price\":{\"value\":85000000},"
+            + "\"category_tree\":[{\"id\":\"1000\",\"name\":\"Ingatlan\"},"
+            + "{\"id\":\"1080\",\"name\":\"Iroda, üzlethelyiség, ipari ingatlan\"}],"
+            + "\"parameters\":[{\"key\":\"city\",\"values\":[{\"label\":\"Hajdúszoboszló\"}]},"
+            + "{\"key\":\"size\",\"values\":[{\"label\":\"200 m²\"}]}]},"
+            + "{\"list_id\":\"160718823\",\"subject\":\"Belterületi ingatlan eladó\","
+            + "\"price\":{\"value\":35000000},"
+            + "\"category_tree\":[{\"id\":\"1000\",\"name\":\"Ingatlan\"},"
+            + "{\"id\":\"1060\",\"name\":\"Telek, föld\"}],"
+            + "\"parameters\":[{\"key\":\"city\",\"values\":[{\"label\":\"Hajdúszoboszló\"}]},"
+            + "{\"key\":\"size\",\"values\":[{\"label\":\"800 m²\"}]}]}"
+            + "]}}}}</script></head><body>"
+            + "<a href=\"https://ingatlan.jofogas.hu/hajdu_bihar/Etterem_elado_160852448.htm\">"
+            + "Étterem eladó Hajdúszoboszló Fürdőnegyed 85 M Ft 200 m2</a>"
+            + "<a href=\"https://ingatlan.jofogas.hu/hajdu_bihar/Belteruleti_ingatlan_160718823.htm\">"
+            + "Belterületi ingatlan eladó 35 M Ft 800 m2</a>"
+            + "</body></html>";
+    Document doc = Jsoup.parse(html, JofogasUrlBuilder.BASE_URL);
+    SearchCriteria criteria = new SearchCriteria();
+    criteria.setCity("Hajdúszoboszló");
+    criteria.setPropertyType(ingatlanok.model.PropertyType.TELEK);
+
+    JofogasPortalEngine engine = TestFixtures.jofogasEngine();
+    PortalScrapeResult result = engine.scrape(criteria, url -> doc);
+
+    assertEquals(PortalScrapeStatus.SUCCESS, result.getStatus());
+    assertEquals(2, result.getItems().size());
+    assertEquals(
+        ingatlanok.model.PropertyType.IPARI_KERESKEDELMI,
+        result.getItems().get(0).getPropertyType());
+    assertEquals(
+        ingatlanok.model.PropertyType.TELEK,
+        result.getItems().get(1).getPropertyType());
   }
 
   @Test
@@ -134,5 +201,45 @@ class JofogasPortalEngineTest {
     PortalScrapeResult result = engine.scrape(null, url -> null);
 
     assertEquals(PortalScrapeStatus.FAILED, result.getStatus());
+  }
+
+  @Test
+  @DisplayName("#555: Jófogás a __NEXT_DATA__ pager.last_page alapján megáll, nem kér 404-es következő oldalt")
+  void testJofogasStopsAtPagerLastPageWithoutFetchingNonexistentNextPage() {
+    String html =
+        "<html><head><script id=\"__NEXT_DATA__\" type=\"application/json\">"
+            + "{\"props\":{\"pageProps\":{\"adList\":{"
+            + "\"pager\":{\"first_page\":1,\"last_page\":1,\"current_page\":1,\"page_count\":1},"
+            + "\"ads\":[{\"list_id\":\"162573436\",\"subject\":\"560 nm-es telek eladó\","
+            + "\"price\":{\"value\":28000000},"
+            + "\"category_tree\":[{\"id\":\"1060\",\"name\":\"Telek, föld\"}],"
+            + "\"parameters\":[{\"key\":\"city\",\"values\":[{\"label\":\"Hajdúszoboszló\"}]},"
+            + "{\"key\":\"size\",\"values\":[{\"label\":\"560 m²\"}]}]}]}}}}</script></head>"
+            + "<body><a href=\"https://ingatlan.jofogas.hu/hajdu_bihar/telek_162573436.htm\">"
+            + "560 nm-es telek eladó 28 M Ft 560 m2</a></body></html>";
+    Document page1 = Jsoup.parse(html, JofogasUrlBuilder.BASE_URL);
+    List<String> requestedUrls = new ArrayList<>();
+
+    SearchCriteria criteria = new SearchCriteria();
+    criteria.setCity("Hajdúszoboszló");
+    criteria.setPropertyType(PropertyType.TELEK);
+
+    JofogasPortalEngine engine = TestFixtures.jofogasEngine();
+    PortalScrapeResult result =
+        engine.scrape(
+            criteria,
+            url -> {
+              requestedUrls.add(url);
+              return url.contains("o=2") ? null : page1;
+            });
+
+    assertEquals(PortalScrapeStatus.SUCCESS, result.getStatus());
+    assertEquals(1, requestedUrls.size(), "Nem szabad a nem létező 2. oldalt lekérni");
+    assertEquals(1, result.getItems().size());
+    String details = result.getTechnicalDetails() != null ? result.getTechnicalDetails() : "";
+    assertFalse(
+        details.contains("INTERMEDIATE_PAGE_"),
+        "Nem jelölheti részlegesnek a teljes 1 oldalas találatot: " + details);
+    assertTrue(details.contains("NO_MORE_PAGES"), "Várt stop ok: NO_MORE_PAGES, kapott: " + details);
   }
 }

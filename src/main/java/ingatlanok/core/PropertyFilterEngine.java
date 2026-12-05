@@ -10,6 +10,7 @@ import ingatlanok.common.PropertyParser;
 import ingatlanok.model.IngatlanItem;
 import ingatlanok.model.PriceInfo;
 import ingatlanok.model.PropertyDetails;
+import ingatlanok.model.PropertyType;
 import ingatlanok.model.SearchCriteria;
 
 @Slf4j
@@ -24,7 +25,29 @@ public class PropertyFilterEngine {
       int filteredByViewedCount,
       int filteredByCityCount,
       int filteredByDiscountCount,
-      int filteredByNewConstructionCount) {
+      int filteredByNewConstructionCount,
+      int filteredByPropertyTypeCount) {
+    public FilterResult(
+        List<IngatlanItem> matchingItems,
+        int totalInputCount,
+        int filteredByPriceCount,
+        int filteredByAreaCount,
+        int filteredByViewedCount,
+        int filteredByCityCount,
+        int filteredByDiscountCount,
+        int filteredByNewConstructionCount) {
+      this(
+          matchingItems,
+          totalInputCount,
+          filteredByPriceCount,
+          filteredByAreaCount,
+          filteredByViewedCount,
+          filteredByCityCount,
+          filteredByDiscountCount,
+          filteredByNewConstructionCount,
+          0);
+    }
+
     public FilterResult(
         List<IngatlanItem> matchingItems,
         int totalInputCount,
@@ -41,6 +64,7 @@ public class PropertyFilterEngine {
           filteredByViewedCount,
           filteredByCityCount,
           filteredByDiscountCount,
+          0,
           0);
     }
 
@@ -59,6 +83,7 @@ public class PropertyFilterEngine {
           filteredByViewedCount,
           filteredByCityCount,
           0,
+          0,
           0);
     }
   }
@@ -74,7 +99,8 @@ public class PropertyFilterEngine {
         viewResult.filteredByViewedCount(),
         relevanceResult.filteredByCityCount(),
         viewResult.filteredByDiscountCount(),
-        viewResult.filteredByNewConstructionCount());
+        viewResult.filteredByNewConstructionCount(),
+        relevanceResult.filteredByPropertyTypeCount());
   }
 
   public FilterResult filterRelevance(
@@ -94,12 +120,13 @@ public class PropertyFilterEngine {
       boolean logWarnings) {
     List<IngatlanItem> matching = new ArrayList<>();
     if (items == null || items.isEmpty()) {
-      return new FilterResult(matching, 0, 0, 0, 0, 0, 0, 0);
+      return new FilterResult(matching, 0, 0, 0, 0, 0, 0, 0, 0);
     }
 
     int filteredPrice = 0;
     int filteredArea = 0;
     int filteredCity = 0;
+    int filteredPropertyType = 0;
 
     for (IngatlanItem item : items) {
       if (item == null) {
@@ -120,11 +147,23 @@ public class PropertyFilterEngine {
         filteredCity++;
         continue;
       }
+      if (isExcludedByPropertyType(item, area, criteria, logWarnings)) {
+        filteredPropertyType++;
+        continue;
+      }
       matching.add(item);
     }
 
     return new FilterResult(
-        matching, items.size(), filteredPrice, filteredArea, 0, filteredCity, 0, 0);
+        matching,
+        items.size(),
+        filteredPrice,
+        filteredArea,
+        0,
+        filteredCity,
+        0,
+        0,
+        filteredPropertyType);
   }
 
   private void populateMissingCity(IngatlanItem item, String targetCity) {
@@ -222,6 +261,40 @@ public class PropertyFilterEngine {
           area != null ? area : "N/A");
     }
     return true;
+  }
+
+  private boolean isExcludedByPropertyType(
+      IngatlanItem item, Double area, SearchCriteria criteria, boolean logWarnings) {
+    if (matchesPropertyType(item, criteria)) {
+      return false;
+    }
+    if (logWarnings) {
+      log.warn(
+          "Kiszűrt hirdetés (Ingatlantípus eltérés: várt='{}', valós='{}'): portál='{}', "
+              + "cím='{}', link='{}', ár='{}', méret='{}' m², település='{}'",
+          criteria.getPropertyType(),
+          item.getPropertyType(),
+          item.getPortal(),
+          item.getTitle(),
+          item.getUrl(),
+          item.getPrice(),
+          area != null ? area : "N/A",
+          item.getCity());
+    }
+    return true;
+  }
+
+  private boolean matchesPropertyType(IngatlanItem item, SearchCriteria criteria) {
+    if (criteria == null
+        || criteria.getPropertyType() == null
+        || criteria.getPropertyType() == PropertyType.EGYEB_ISMERETLEN) {
+      return true;
+    }
+    PropertyType itemType = item.getPropertyType();
+    if (itemType == null || itemType == PropertyType.EGYEB_ISMERETLEN) {
+      return true;
+    }
+    return itemType == criteria.getPropertyType();
   }
 
   private boolean matchesPrice(PriceInfo priceInfo, SearchCriteria criteria) {

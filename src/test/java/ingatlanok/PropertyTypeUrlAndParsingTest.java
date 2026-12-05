@@ -16,6 +16,7 @@ import ingatlanok.portal.dh.DunaHouseUrlBuilder;
 import ingatlanok.portal.ingatlanbazar.IngatlanBazarQueryBuilder;
 import ingatlanok.portal.ingatlancom.IngatlanComUrlBuilder;
 import ingatlanok.portal.jofogas.JofogasUrlBuilder;
+import ingatlanok.portal.koltozzbe.KoltozzbeUrlBuilder;
 import ingatlanok.portal.oc.OtthonCentrumUrlBuilder;
 
 class PropertyTypeUrlAndParsingTest {
@@ -25,6 +26,7 @@ class PropertyTypeUrlAndParsingTest {
   private final JofogasUrlBuilder jfScraper = new JofogasUrlBuilder();
   private final IngatlanComUrlBuilder icScraper = new IngatlanComUrlBuilder();
   private final IngatlanBazarQueryBuilder ibScraper = new IngatlanBazarQueryBuilder();
+  private final KoltozzbeUrlBuilder kbScraper = new KoltozzbeUrlBuilder();
 
   @ParameterizedTest
   @ValueSource(strings = {"lakas", "haz", "telek"})
@@ -59,10 +61,13 @@ class PropertyTypeUrlAndParsingTest {
 
     String url = ocScraper.buildSearchUrl(criteria);
     assertNotNull(url);
+    String expectedAreaKey = "telek".equals(type) ? "telekMeret" : "meret";
     assertEquals(
         "https://www.oc.hu/ingatlanok/lista/jelleg:"
             + type
-            + ";ertekesites:elado;ar:80~100;elhelyezkedes:hajduszoboszlo;meret:90~200",
+            + ";ertekesites:elado;ar:80~100;elhelyezkedes:hajduszoboszlo;"
+            + expectedAreaKey
+            + ":90~200",
         url);
   }
 
@@ -80,7 +85,7 @@ class PropertyTypeUrlAndParsingTest {
 
     String expectedTypeWord = switch (type) {
       case "haz" -> "haz";
-      case "telek" -> "telek";
+      case "telek" -> "telek-fold";
       default -> "lakas";
     };
     assertTrue(
@@ -110,10 +115,34 @@ class PropertyTypeUrlAndParsingTest {
 
     String url = icScraper.buildSearchUrl(criteria);
     assertNotNull(url);
+    String expectedAreaUnit = "telek".equals(type) ? "m2telek" : "m2";
     assertEquals(
         "https://ingatlan.com/lista/elado+"
             + type
-            + "+90-200-m2+80-100-mFt+hajduszoboszlo",
+            + "+90-200-"
+            + expectedAreaUnit
+            + "+80-100-mFt+hajduszoboszlo",
+        url);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"lakas", "haz", "telek"})
+  void testAllPropertyTypesUrlGenerationKoltozzbe(String type) {
+    SearchCriteria criteria = new SearchCriteria();
+    criteria.setCity("Hajdúszoboszló");
+    criteria.setPropertyType(type);
+    criteria.setMinPriceMillion(5);
+    criteria.setMaxPriceMillion(120);
+    criteria.setMinArea(95);
+    criteria.setMaxArea(2500);
+
+    String url = kbScraper.buildSearchUrl(criteria);
+    String expectedAreaParams = "telek".equals(type) ? "l1=95&l2=2500" : "a1=95&a2=2500";
+    assertEquals(
+        "https://koltozzbe.hu/elado-"
+            + type
+            + "-hajduszoboszlo?p1=5000000&p2=120000000&"
+            + expectedAreaParams,
         url);
   }
 

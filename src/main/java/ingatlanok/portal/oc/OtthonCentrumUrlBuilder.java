@@ -31,7 +31,8 @@ public class OtthonCentrumUrlBuilder implements PortalUrlBuilder {
 
     segments.add("elhelyezkedes:" + citySlug);
 
-    String areaSegment = buildRangeSegment("meret", safe.getMinArea(), safe.getMaxArea());
+    String areaKey = "telek".equals(typeSlug) ? "telekMeret" : "meret";
+    String areaSegment = buildRangeSegment(areaKey, safe.getMinArea(), safe.getMaxArea());
     if (!areaSegment.isEmpty()) {
       segments.add(areaSegment);
     }
