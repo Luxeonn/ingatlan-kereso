@@ -453,6 +453,25 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description A sablonhoz tartozó találati UI szűrő-, gyorsszűrő- és rendezési beállítások */
+        PresetUiFilters: {
+            /** @example price_asc */
+            sortOption?: string | null;
+            onlyNew?: boolean | null;
+            excludeNew?: boolean | null;
+            onlyBargain?: boolean | null;
+            excludeBargain?: boolean | null;
+            onlyViewed?: boolean | null;
+            excludeNewConstruction?: boolean | null;
+            onlyMultiSource?: boolean | null;
+            excludeMultiSource?: boolean | null;
+            excludeNoImage?: boolean | null;
+            onlyNoImage?: boolean | null;
+            includeHidden?: boolean | null;
+            showHidden?: boolean | null;
+            quickSearchQuery?: string | null;
+            selectedPortalFilter?: string | null;
+        };
         SearchPreset: {
             /**
              * Format: int64
@@ -466,6 +485,7 @@ export interface components {
              */
             name: string;
             criteria: components["schemas"]["SearchCriteria"];
+            uiFilters?: components["schemas"]["PresetUiFilters"] | null;
             /**
              * Format: date-time
              * @description Létrehozás időpontja ISO-8601 formátumban
@@ -492,6 +512,7 @@ export interface components {
              */
             name: string;
             criteria?: components["schemas"]["SearchCriteria"];
+            uiFilters?: components["schemas"]["PresetUiFilters"] | null;
         };
         PropertyHideResponse: {
             success: boolean;

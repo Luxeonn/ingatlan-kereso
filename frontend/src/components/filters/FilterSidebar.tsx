@@ -13,7 +13,6 @@ import { PropertyTypeTabs } from './PropertyTypeTabs'
 import { PriceStepper } from './PriceStepper'
 import { AreaStepper } from './AreaStepper'
 import { PortalToggleGroup } from './PortalToggleGroup'
-import { SearchPresetsBar } from './SearchPresetsBar'
 import { CollapsedFilterSummary } from './CollapsedFilterSummary'
 import { resolveCitiesSummary, resolveTypeLabel } from './filterSummaryHelpers'
 
@@ -106,7 +105,7 @@ export const FilterSidebar: FC<FilterSidebarProps> = ({
         />
       ) : (
         <div className="flex min-h-0 flex-1 w-[304px] flex-col">
-          {/* Part 1: Fixed Header + Search Presets (outside form to prevent nested forms) */}
+          {/* Part 1: Fixed Header */}
           <div className="shrink-0 border-b border-[var(--border-hairline)] px-3 py-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 min-w-0">
@@ -140,8 +139,6 @@ export const FilterSidebar: FC<FilterSidebarProps> = ({
                 </span>
               </div>
             )}
-
-            <SearchPresetsBar onSearch={onSearch} />
           </div>
 
           {/* Parts 2 & 3: Scrollable Filter Controls + Sticky Bottom CTA */}

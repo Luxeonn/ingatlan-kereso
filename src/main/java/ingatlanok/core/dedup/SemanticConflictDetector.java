@@ -185,7 +185,18 @@ public final class SemanticConflictDetector {
     }
     boolean attachedA = isTwinOrRowHouse(slugA);
     boolean attachedB = isTwinOrRowHouse(slugB);
-    return attachedA != attachedB || a.isNewConstruction() != b.isNewConstruction();
+    boolean explicitNonAttachedA = isExplicitNonAttachedHouseText(slugA);
+    boolean explicitNonAttachedB = isExplicitNonAttachedHouseText(slugB);
+    return (attachedA && explicitNonAttachedB) || (attachedB && explicitNonAttachedA);
+  }
+
+  private static boolean isExplicitNonAttachedHouseText(String slug) {
+    if (isTwinOrRowHouse(slug)) {
+      return false;
+    }
+    return isDetachedHouse(slug)
+        || isGenericFamilyHouse(slug)
+        || ("-" + slug + "-").contains("-haz-");
   }
 
   private static boolean hasLotDiscrepancy(String textA, String textB) {
@@ -203,7 +214,8 @@ public final class SemanticConflictDetector {
     String title = item.getTitle() != null ? item.getTitle() : "";
     String location = item.getLocation() != null ? item.getLocation() : "";
     String details = item.getDetails() != null ? item.getDetails() : "";
-    return title + " " + location + " " + details;
+    String urlPath = StreetLocationExtractor.extractUrlPathText(item.getUrl());
+    return (title + " " + location + " " + details + " " + urlPath).trim();
   }
 
   private static boolean isNewConstruction(IngatlanItem item, String slug) {

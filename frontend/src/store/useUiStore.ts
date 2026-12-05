@@ -31,6 +31,7 @@ export const DEFAULT_PINNED_QUICK_FILTERS: QuickFilterId[] = [
   'bargain',
   'onlyNew',
   'hidden',
+  'excludeNoImage',
 ]
 
 export const MAX_PINNED_QUICK_FILTERS = ALL_QUICK_FILTER_IDS.length

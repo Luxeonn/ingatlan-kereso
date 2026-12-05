@@ -1,5 +1,6 @@
 import type { FC, FormEvent, MouseEvent, KeyboardEvent } from 'react'
 import {
+  Bookmark,
   Check,
   Pencil,
   Trash2,
@@ -227,3 +228,44 @@ export const PresetCreateForm: FC<PresetCreateFormProps> = ({
     </button>
   </form>
 )
+
+interface SearchPresetsRailCardProps {
+  count: number
+  onExpandSidebar?: () => void
+}
+
+export const SearchPresetsRailCard: FC<SearchPresetsRailCardProps> = ({
+  count,
+  onExpandSidebar,
+}) => {
+  const titleText =
+    count > 0
+      ? `Keresési sablonok (${count} db) — kattints a panel kinyitásához`
+      : 'Keresési sablonok — kattints a panel kinyitásához'
+
+  return (
+    <section
+      data-testid="search-presets-bar"
+      data-layout="rail"
+      aria-label="Keresési sablonok"
+      className="flex w-[56px] shrink-0 flex-col items-center rounded-2xl glass-chrome px-2 py-2.5"
+    >
+      <button
+        type="button"
+        data-testid="presets-rail-expand-btn"
+        aria-label={titleText}
+        title={titleText}
+        onClick={onExpandSidebar}
+        className="inline-flex w-10 flex-col items-center justify-center gap-0.5 rounded-xl border border-[var(--border-hairline)] bg-white/75 py-1.5 text-[var(--text-primary)] transition-all hover:border-[#0071e3]/40 hover:text-[#005bb5] cursor-pointer tabular-nums"
+      >
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0071e3]/12 text-[#0071e3]">
+          <Bookmark className="h-3.5 w-3.5" />
+        </span>
+        <span className="text-[10px] font-extrabold leading-none text-[var(--text-primary)]">
+          {count}
+        </span>
+        <span className="sr-only">Keresési sablonok {count} db</span>
+      </button>
+    </section>
+  )
+}

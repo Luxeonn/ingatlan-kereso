@@ -734,6 +734,60 @@ paths:
 
 components:
   schemas:
+    PresetUiFilters:
+      type: object
+      description: A sablonhoz tartozó találati UI szűrő-, gyorsszűrő- és rendezési beállítások
+      properties:
+        sortOption:
+          type: string
+          nullable: true
+          maxLength: 40
+          example: price_asc
+        onlyNew:
+          type: boolean
+          nullable: true
+        excludeNew:
+          type: boolean
+          nullable: true
+        onlyBargain:
+          type: boolean
+          nullable: true
+        excludeBargain:
+          type: boolean
+          nullable: true
+        onlyViewed:
+          type: boolean
+          nullable: true
+        excludeNewConstruction:
+          type: boolean
+          nullable: true
+        onlyMultiSource:
+          type: boolean
+          nullable: true
+        excludeMultiSource:
+          type: boolean
+          nullable: true
+        excludeNoImage:
+          type: boolean
+          nullable: true
+        onlyNoImage:
+          type: boolean
+          nullable: true
+        includeHidden:
+          type: boolean
+          nullable: true
+        showHidden:
+          type: boolean
+          nullable: true
+        quickSearchQuery:
+          type: string
+          nullable: true
+          maxLength: 200
+        selectedPortalFilter:
+          type: string
+          nullable: true
+          maxLength: 50
+
     SearchPreset:
       type: object
       required:
@@ -752,6 +806,10 @@ components:
           example: Hajdúszoboszló Ház 70-120M
         criteria:
           $ref: '#/components/schemas/SearchCriteria'
+        uiFilters:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/PresetUiFilters'
         createdAt:
           type: string
           format: date-time
@@ -782,6 +840,10 @@ components:
           example: Hajdúszoboszló Ház 70-120M
         criteria:
           $ref: '#/components/schemas/SearchCriteria'
+        uiFilters:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/PresetUiFilters'
 
     PropertyHideResponse:
       type: object

@@ -13,7 +13,7 @@ final class StreetLocationExtractor {
 
   private static final Pattern STREET_NAME_PATTERN =
       Pattern.compile(
-          "(?iuU)([A-ZÁÉÍÓÖŐÚÜŰa-záéíóöőúüű0-9.\\- ]{2,40}?)\\s+"
+          "(?iuU)(?<![A-ZÁÉÍÓÖŐÚÜŰa-záéíóöőúüű0-9])([A-ZÁÉÍÓÖŐÚÜŰa-záéíóöőúüű0-9.\\- ]{2,80}?)\\s+"
               + "(utcájában|utcában|utcán|utcája|utcai(?!\\s+kert\\b)|utca|u\\.|u\\b"
               + "|útban|úton|útja|úti|út|ut"
               + "|téren|téri|tere|tér|ter"

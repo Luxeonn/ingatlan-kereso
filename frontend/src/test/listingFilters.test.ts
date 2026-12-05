@@ -157,6 +157,89 @@ describe('listingFilters utility', () => {
       const noMatch = applyItemFilters(items, { quickSearchQuery: 'Miskolc' })
       expect(noMatch).toHaveLength(0)
     })
+
+    it('matches exact room count on "6 szoba" without false positives from price/area digits (#551)', () => {
+      const sixRoomHouse = createMockIngatlanItem({
+        id: 'rooms-6',
+        title: 'Nagy családi ház Debrecenben',
+        city: 'Debrecen',
+        price: '99 M Ft',
+        priceInfo: { amountHuf: 99_000_000, amountMillion: 99, rawText: '99 M Ft' },
+        details: '180 m², 6 szoba',
+        detailsInfo: { areaSquareMeters: 180, roomCount: 6, pricePerSquareMeter: 550_000 },
+      })
+      const threeRoomWithDigit6 = createMockIngatlanItem({
+        id: 'rooms-3-with-6',
+        title: 'Családi ház Debrecenben',
+        city: 'Debrecen',
+        price: '96 M Ft',
+        priceInfo: { amountHuf: 96_000_000, amountMillion: 96, rawText: '96 M Ft' },
+        details: '160 m², 3 szoba',
+        detailsInfo: { areaSquareMeters: 160, roomCount: 3, pricePerSquareMeter: 600_000 },
+      })
+      const sixteenRoomHotel = createMockIngatlanItem({
+        id: 'rooms-16',
+        title: 'Panzió Debrecenben',
+        city: 'Debrecen',
+        price: '120 M Ft',
+        priceInfo: { amountHuf: 120_000_000, amountMillion: 120, rawText: '120 M Ft' },
+        details: '300 m², 16 szoba',
+        detailsInfo: { areaSquareMeters: 300, roomCount: 16, pricePerSquareMeter: 400_000 },
+      })
+      const sixRoomOtherCity = createMockIngatlanItem({
+        id: 'rooms-6-szeged',
+        title: 'Tágas ház Szegeden',
+        city: 'Szeged',
+        location: 'Szeged, Belváros',
+        price: '95 M Ft',
+        priceInfo: { amountHuf: 95_000_000, amountMillion: 95, rawText: '95 M Ft' },
+        details: '190 m², 6 szoba',
+        detailsInfo: { areaSquareMeters: 190, roomCount: 6, pricePerSquareMeter: 500_000 },
+      })
+
+      const pool = [sixRoomHouse, threeRoomWithDigit6, sixteenRoomHotel, sixRoomOtherCity]
+
+      expect(applyItemFilters(pool, { quickSearchQuery: '6 szoba' }).map((i) => i.id)).toEqual([
+        'rooms-6',
+        'rooms-6-szeged',
+      ])
+      expect(
+        applyItemFilters(pool, { quickSearchQuery: 'debrecen 6 szobás' }).map((i) => i.id),
+      ).toEqual(['rooms-6'])
+    })
+
+    it('matches exact floor area on "60 m²" and exact effective sqm price on "Ft/m²" (#551)', () => {
+      const area60 = createMockIngatlanItem({
+        id: 'area-60',
+        price: '50 M Ft',
+        priceInfo: { amountHuf: 50_000_000, amountMillion: 50, rawText: '50 M Ft' },
+        details: '60 m², 2 szoba',
+        detailsInfo: { areaSquareMeters: 60, roomCount: 2, pricePerSquareMeter: 833_333 },
+      })
+      const area160 = createMockIngatlanItem({
+        id: 'area-160',
+        price: '60 M Ft',
+        priceInfo: { amountHuf: 60_000_000, amountMillion: 60, rawText: '60 M Ft' },
+        details: '160 m², 4 szoba',
+        detailsInfo: { areaSquareMeters: 160, roomCount: 4, pricePerSquareMeter: 375_000 },
+      })
+      const sqm582k = createMockIngatlanItem({
+        id: 'sqm-582k',
+        price: '99 M Ft',
+        priceInfo: { amountHuf: 99_000_000, amountMillion: 99, rawText: '99 M Ft' },
+        details: '170 m², 4 szoba',
+        detailsInfo: { areaSquareMeters: 170, roomCount: 4, pricePerSquareMeter: 582_353 },
+      })
+
+      const pool = [area60, area160, sqm582k]
+
+      expect(applyItemFilters(pool, { quickSearchQuery: '60 m²' }).map((i) => i.id)).toEqual([
+        'area-60',
+      ])
+      expect(
+        applyItemFilters(pool, { quickSearchQuery: '582\u00a0353 Ft/m²' }).map((i) => i.id),
+      ).toEqual(['sqm-582k'])
+    })
   })
 
   describe('filterAndSortItems', () => {

@@ -282,4 +282,50 @@ class ListingNormalizerTest {
         .build();
     assertEquals(PropertyType.LAKAS, normalizer.resolvePropertyType(teglalak));
   }
+
+  @Test
+  @DisplayName("#541: Láncház/családi otthon/rezidencia felismerés és criteria típus-fallback csonkolt címnél")
+  void testIssue541HouseSynonymsAndCriteriaPropertyTypeFallback() {
+    RawPropertyListing lanchaz = RawPropertyListing.builder()
+        .url("https://www.oc.hu/ingatlanok/U0049736")
+        .title("Ebes új részén, csendes utcában eladó egy új építésű, nappali+3 szobás, utcafronti láncház!")
+        .build();
+    assertEquals(PropertyType.HAZ, normalizer.resolvePropertyType(lanchaz));
+
+    RawPropertyListing csaladiOtthon = RawPropertyListing.builder()
+        .url("https://www.oc.hu/ingatlanok/H123456")
+        .title("Tágas családi otthon Lencztelep csendes részén")
+        .build();
+    assertEquals(PropertyType.HAZ, normalizer.resolvePropertyType(csaladiOtthon));
+
+    RawPropertyListing rezidencia = RawPropertyListing.builder()
+        .url("https://ingatlan.jofogas.hu/hajdu_bihar/rezidencia_1.htm")
+        .title("Tökéletesség 20 képben - Luxusrezidencia Hajdúszoboszlón!")
+        .build();
+    assertEquals(PropertyType.HAZ, normalizer.resolvePropertyType(rezidencia));
+
+    // Csonkolt OC cím, ahol a 'családi ház' szó már lemaradt, de a keresési feltétel HAZ
+    SearchCriteria houseCriteria = new SearchCriteria();
+    houseCriteria.setCity("Ebes");
+    houseCriteria.setPropertyType(PropertyType.HAZ);
+
+    PortalDescriptor ocDescriptor = new PortalDescriptor(
+        "oc", "Otthon Centrum", "#2563eb", "https://www.oc.hu", true, List.of("lakas", "haz", "telek"), true);
+    RawPropertyListing truncatedOc = RawPropertyListing.builder()
+        .portalId("oc")
+        .nativeId("H525562")
+        .url("https://www.oc.hu/ingatlanok/H525562")
+        .title("78M Ft 211,000 € Eladó Ebesen egy két generáció számára is alkalm...")
+        .priceHuf(78_000_000L)
+        .areaSquareMeters(100.0)
+        .roomCount(3.0)
+        .locationText("Ebes")
+        .method(ExtractionMethod.HTML)
+        .build();
+
+    IngatlanItem normalized = normalizer.normalize(truncatedOc, ocDescriptor, houseCriteria, "2026-12-05 11:30:00");
+    assertNotNull(normalized);
+    assertEquals(PropertyType.HAZ, normalized.getPropertyType(),
+        "Csonkolt című, HAZ keresésből érkező hirdetés örökölje a criteria HAZ típusát");
+  }
 }

@@ -196,7 +196,11 @@ export function appendUiFilterParams(params: URLSearchParams, options: UiFilterP
   } else if (options.excludeMultiSource) {
     params.set('hideMulti', '1')
   }
-  if (options.excludeNoImage) params.set('excludeNoImage', 'true')
+  if (options.excludeNoImage === false) {
+    params.set('excludeNoImage', 'false')
+  } else if (options.excludeNoImage) {
+    params.set('excludeNoImage', 'true')
+  }
 }
 
 export function computeCriteriaHash(criteria: SearchCriteria): string {

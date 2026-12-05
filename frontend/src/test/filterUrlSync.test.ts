@@ -220,5 +220,21 @@ describe('filterUrlSync utility', () => {
       expect(parsed.onlyBargain).toBe(true)
       expect(parsed.excludeNoImage).toBe(true)
     })
+
+    it('serializes and parses explicit excludeNoImage=false so disabling default filter survives URL round-trip (#547)', () => {
+      const params = new URLSearchParams()
+      appendUiFilterParams(params, {
+        sortOption: 'price_asc',
+        onlyNew: false,
+        onlyBargain: false,
+        excludeMultiSource: false,
+        excludeNoImage: false,
+      })
+      expect(params.get('excludeNoImage')).toBe('false')
+
+      setLocation(`https://example.com/?${params.toString()}`)
+      const parsed = parseUrlParams()
+      expect(parsed.excludeNoImage).toBe(false)
+    })
   })
 })

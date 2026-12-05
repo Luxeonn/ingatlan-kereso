@@ -255,7 +255,12 @@ export function useSearch() {
   )
 
   const favoriteItems = useMemo(
-    () => filterAndSortItems(rawFavoriteItems, { ...sharedFilterOptions, onlyNew: false }),
+    () =>
+      filterAndSortItems(rawFavoriteItems, {
+        ...sharedFilterOptions,
+        onlyNew: false,
+        excludeNoImage: false,
+      }),
     [rawFavoriteItems, sharedFilterOptions],
   )
 

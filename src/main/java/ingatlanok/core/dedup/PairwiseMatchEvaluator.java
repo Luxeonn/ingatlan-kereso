@@ -21,7 +21,10 @@ public final class PairwiseMatchEvaluator {
   private static final double UNLOCATED_MAX_AREA_DIFF_RATIO = 0.02; // ±2% without location/image
   private static final double UNLOCATED_MAX_PRICE_DIFF_RATIO = 0.01; // ±1% without location/image
   private static final double INTRA_PORTAL_SPAM_MAX_AREA_DIFF_RATIO = 0.01; // ±1%
+  private static final double INTRA_PORTAL_MULTI_AGENCY_MAX_AREA_DIFF_RATIO = 0.005; // ±0.5%
+  private static final double INTRA_PORTAL_MULTI_AGENCY_MAX_PRICE_DIFF_RATIO = 0.0015; // ±0.15%
   private static final double HOUSE_VARIANT_MAX_PRICE_DIFF_RATIO = 0.005; // ±0.5%
+  private static final double HOUSE_TIGHT_MAX_ROOM_DIFFERENCE = 1.0; // ±1 room for tight HAZ matches
 
   private PairwiseMatchEvaluator() {}
 
@@ -82,7 +85,9 @@ public final class PairwiseMatchEvaluator {
 
   private static boolean isIntraPortalDuplicate(
       IngatlanItem a, IngatlanItem b, ExtractedLocation locA, ExtractedLocation locB, boolean bothAreasKnown) {
-    if (a.isNewConstruction() != b.isNewConstruction() || !isWithinMissingAreaPriceBand(a, b)) {
+    boolean newConstructionConflict =
+        a.getPropertyType() != PropertyType.HAZ && a.isNewConstruction() != b.isNewConstruction();
+    if (newConstructionConflict || !isWithinMissingAreaPriceBand(a, b)) {
       return false;
     }
     if (!hasIntraPortalAreaConflict(a, b)
@@ -102,10 +107,26 @@ public final class PairwiseMatchEvaluator {
         ClusterConsolidationHelper.isWithinPriceRatio(a, b, HOUSE_VARIANT_MAX_PRICE_DIFF_RATIO)
             && ClusterConsolidationHelper.isWithinAreaRatio(a, b, HOUSE_MAX_AREA_TOLERANCE_RATIO)
             && ClusterConsolidationHelper.hasCompatibleRoomCount(a, b, MAX_ROOM_DIFFERENCE);
-    return withinNumericTolerance
+    if (withinNumericTolerance
         && (ClusterConsolidationHelper.hasMatchingImage(a, b)
             || LocationConflictDetector.hasSameStreet(locA, locB)
-            || TextualSimilarityMatcher.areBothGenericTemplateTitles(a, b));
+            || TextualSimilarityMatcher.areBothGenericTemplateTitles(a, b))) {
+      return true;
+    }
+    return isIntraPortalMultiAgencyHouseDuplicate(a, b, locA, locB);
+  }
+
+  private static boolean isIntraPortalMultiAgencyHouseDuplicate(
+      IngatlanItem a, IngatlanItem b, ExtractedLocation locA, ExtractedLocation locB) {
+    if (TextualSimilarityMatcher.isUnscopedSubregionPair(a, b)) {
+      return false;
+    }
+    if (locA.hasQuarter() != locB.hasQuarter()) {
+      return false;
+    }
+    return ClusterConsolidationHelper.isWithinAreaRatio(a, b, INTRA_PORTAL_MULTI_AGENCY_MAX_AREA_DIFF_RATIO)
+        && ClusterConsolidationHelper.isWithinPriceRatio(a, b, INTRA_PORTAL_MULTI_AGENCY_MAX_PRICE_DIFF_RATIO)
+        && ClusterConsolidationHelper.hasCompatibleRoomCount(a, b, HOUSE_TIGHT_MAX_ROOM_DIFFERENCE);
   }
 
   private static boolean hasIntraPortalAreaConflict(IngatlanItem a, IngatlanItem b) {
@@ -163,6 +184,9 @@ public final class PairwiseMatchEvaluator {
     if (TextualSimilarityMatcher.hasStrongTitleSimilarity(a, b, tokensA, tokensB, false)) {
       return true;
     }
+    if (isTightHouseRoomAmbiguity(a, b)) {
+      return true;
+    }
     if (!ClusterConsolidationHelper.hasCompatibleRoomCount(a, b, MAX_ROOM_DIFFERENCE)) {
       return false;
     }
@@ -173,6 +197,13 @@ public final class PairwiseMatchEvaluator {
         && ClusterConsolidationHelper.isWithinPriceRatio(a, b, HOUSE_VARIANT_MAX_PRICE_DIFF_RATIO)
         && ClusterConsolidationHelper.isWithinAreaRatio(a, b, HOUSE_MAX_AREA_TOLERANCE_RATIO);
     return strictMatch || houseVariantMatch;
+  }
+
+  private static boolean isTightHouseRoomAmbiguity(IngatlanItem a, IngatlanItem b) {
+    return a.getPropertyType() == PropertyType.HAZ
+        && ClusterConsolidationHelper.isWithinPriceRatio(a, b, UNLOCATED_MAX_PRICE_DIFF_RATIO)
+        && ClusterConsolidationHelper.isWithinAreaRatio(a, b, UNLOCATED_MAX_AREA_DIFF_RATIO)
+        && ClusterConsolidationHelper.hasCompatibleRoomCount(a, b, HOUSE_TIGHT_MAX_ROOM_DIFFERENCE);
   }
 
   private static boolean isRoomCountCompatible(
@@ -191,7 +222,7 @@ public final class PairwiseMatchEvaluator {
     if (type == PropertyType.TELEK) {
       return diff < 1.0;
     }
-    if (diff <= MAX_ROOM_DIFFERENCE) {
+    if (diff <= MAX_ROOM_DIFFERENCE || isTightHouseRoomAmbiguity(a, b)) {
       return true;
     }
     return isAdaptiveRoomDiffAllowed(a, b, diff, tokensA, tokensB, hasAffirmativeLocation);

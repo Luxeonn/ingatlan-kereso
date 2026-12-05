@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useMemo, type FC } from 'react'
 import { TopNavBar } from './components/layout/TopNavBar'
 import { GlobalUndoToast } from './components/layout/WorkspaceChrome'
 import { FilterSidebar } from './components/filters/FilterSidebar'
+import { SearchPresetsBar } from './components/filters/SearchPresetsBar'
 import { MarketStatsBar } from './components/kpi/MarketStatsBar'
 import { ListingsPanel } from './components/listings/ListingsPanel'
 import { ArchiveSubViewToolbar } from './components/archive/ArchiveSubViewToolbar'
@@ -154,6 +155,7 @@ interface LeftWorkspaceSidebarProps {
   activeRawItems: IngatlanItem[]
   medianPricePerSqm: number | undefined
   onSearch: () => void
+  onExpandSidebar: () => void
 }
 
 const LeftWorkspaceSidebar: FC<LeftWorkspaceSidebarProps> = ({
@@ -164,6 +166,7 @@ const LeftWorkspaceSidebar: FC<LeftWorkspaceSidebarProps> = ({
   activeRawItems,
   medianPricePerSqm,
   onSearch,
+  onExpandSidebar,
 }) => (
   <div
     className={`sticky top-[76px] z-20 flex max-h-[calc(100vh-96px)] shrink-0 flex-col gap-3 transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
@@ -171,6 +174,11 @@ const LeftWorkspaceSidebar: FC<LeftWorkspaceSidebarProps> = ({
     }`}
   >
     <FilterSidebar onSearch={onSearch} isLoading={searchState.isLoading} />
+    <SearchPresetsBar
+      layout={isCollapsed ? 'rail' : 'card'}
+      onSearch={onSearch}
+      onExpandSidebar={onExpandSidebar}
+    />
     {showStats && (
       <MarketStatsBar
         layout={isCollapsed ? 'rail' : 'sidebar'}
@@ -285,6 +293,7 @@ export const App: FC = () => {
           activeRawItems={slice.activeRawItems}
           medianPricePerSqm={medianPricePerSqm}
           onSearch={handleSearch}
+          onExpandSidebar={() => ui.setFiltersCollapsed(false)}
         />
 
         <main className="min-w-0 flex-1 space-y-4">

@@ -309,4 +309,120 @@ describe('SearchPresetsBar component', () => {
 
     expect(screen.getByText('Nem sikerült betölteni a keresési sablonokat.')).toBeTruthy()
   })
+
+  it('renders standalone card layout by default and does not trigger onSearch when saving a preset (#394, #545)', () => {
+    const onSearch = vi.fn()
+    render(<SearchPresetsBar onSearch={onSearch} />)
+
+    const container = screen.getByTestId('search-presets-bar')
+    expect(container.getAttribute('data-layout')).toBe('card')
+
+    fireEvent.click(screen.getByTestId('save-preset-button'))
+    fireEvent.click(screen.getByTitle('Mentés sablonként'))
+    expect(onSearch).not.toHaveBeenCalled()
+  })
+
+  it('renders compact rail layout with preset count and expands sidebar on click (#545)', () => {
+    vi.mocked(usePresetsModule.usePresets).mockReturnValue({
+      data: mockPresets,
+      isLoading: false,
+    } as unknown as ReturnType<typeof usePresetsModule.usePresets>)
+
+    const onExpandSidebar = vi.fn()
+    render(<SearchPresetsBar onSearch={vi.fn()} layout="rail" onExpandSidebar={onExpandSidebar} />)
+
+    const container = screen.getByTestId('search-presets-bar')
+    expect(container.getAttribute('data-layout')).toBe('rail')
+
+    const expandBtn = screen.getByTestId('presets-rail-expand-btn')
+    expect(expandBtn.textContent).toContain('2')
+    fireEvent.click(expandBtn)
+    expect(onExpandSidebar).toHaveBeenCalledTimes(1)
+  })
+
+  it('saves current UI filter settings alongside search criteria when creating a preset (#549)', () => {
+    useFilterStore.getState().resetToDefaults()
+    useFilterStore.getState().setSortOption('bargain_desc')
+    useFilterStore.getState().setOnlyNew(true)
+    useFilterStore.getState().setOnlyBargain(true)
+    useFilterStore.getState().setExcludeNoImage(false)
+    useFilterStore.getState().setQuickSearchQuery('garázs terasz')
+    useFilterStore.getState().setSelectedPortalFilter('dh')
+
+    vi.mocked(usePresetsModule.usePresets).mockReturnValue({
+      data: mockPresets,
+      isLoading: false,
+    } as unknown as ReturnType<typeof usePresetsModule.usePresets>)
+
+    render(<SearchPresetsBar onSearch={vi.fn()} />)
+
+    fireEvent.click(screen.getByTestId('save-preset-button'))
+    const input = screen.getByPlaceholderText('Sablon neve')
+    fireEvent.change(input, { target: { value: 'Szűrt Sablon' } })
+    fireEvent.click(screen.getByTitle('Mentés sablonként'))
+
+    expect(mockCreateMutate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'Szűrt Sablon',
+        uiFilters: expect.objectContaining({
+          sortOption: 'bargain_desc',
+          onlyNew: true,
+          onlyBargain: true,
+          excludeNoImage: false,
+          quickSearchQuery: 'garázs terasz',
+          selectedPortalFilter: 'dh',
+        }),
+      }),
+      expect.anything(),
+    )
+  })
+
+  it('restores saved UI filter settings when selecting a preset with uiFilters (#549)', () => {
+    useFilterStore.getState().resetToDefaults()
+    const presetWithUiFilters: SearchPreset = {
+      ...mockPresets[1]!,
+      id: 99,
+      name: 'Debrecen Alkalmi Szűrt',
+      uiFilters: {
+        sortOption: 'area_desc',
+        onlyNew: false,
+        excludeNew: false,
+        onlyBargain: true,
+        excludeBargain: false,
+        onlyViewed: false,
+        excludeNewConstruction: true,
+        onlyMultiSource: true,
+        excludeMultiSource: false,
+        excludeNoImage: false,
+        onlyNoImage: false,
+        includeHidden: false,
+        showHidden: false,
+        quickSearchQuery: 'nagyerdei',
+        selectedPortalFilter: 'oc',
+      },
+    }
+
+    vi.mocked(usePresetsModule.usePresets).mockReturnValue({
+      data: [presetWithUiFilters],
+      isLoading: false,
+    } as unknown as ReturnType<typeof usePresetsModule.usePresets>)
+
+    const handleSearch = vi.fn()
+    render(<SearchPresetsBar onSearch={handleSearch} />)
+
+    fireEvent.click(screen.getByTestId('preset-chip-99'))
+
+    expect(handleSearch).toHaveBeenCalledTimes(1)
+    expect(mockApplyMutate).toHaveBeenCalledWith(99)
+
+    const state = useFilterStore.getState()
+    expect(state.criteria.city).toBe('Debrecen')
+    expect(state.sortOption).toBe('area_desc')
+    expect(state.onlyBargain).toBe(true)
+    expect(state.excludeNewConstruction).toBe(true)
+    expect(state.onlyMultiSource).toBe(true)
+    expect(state.excludeNoImage).toBe(false)
+    expect(state.quickSearchQuery).toBe('nagyerdei')
+    expect(state.selectedPortalFilter).toBe('oc')
+  })
 })
