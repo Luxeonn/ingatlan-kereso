@@ -13,6 +13,7 @@ interface MultiSourceNoticeProps {
   totalSourceListingsCount: number
   serverFilteredCount?: number
   medianPricePerSqm?: number | null
+  compact?: boolean
 }
 
 const MultiSourceNotice: FC<MultiSourceNoticeProps> = ({
@@ -20,6 +21,7 @@ const MultiSourceNotice: FC<MultiSourceNoticeProps> = ({
   totalSourceListingsCount,
   serverFilteredCount,
   medianPricePerSqm,
+  compact = false,
 }) => {
   const mergedDuplicatesCount = Math.max(0, totalSourceListingsCount - itemsCount)
   const hasFiltered = serverFilteredCount !== undefined && serverFilteredCount > 0
@@ -30,7 +32,12 @@ const MultiSourceNotice: FC<MultiSourceNoticeProps> = ({
   return (
     <div
       data-testid="multi-source-summary-notice"
-      className="inline-flex items-center gap-1.5 rounded-full border border-[#0071e3]/20 bg-[#0071e3]/8 px-3 py-1 text-xs text-[#005bb5] tabular-nums"
+      className={cn(
+        'border border-[#0071e3]/20 bg-[#0071e3]/8 text-[#005bb5] tabular-nums',
+        compact
+          ? 'w-full rounded-xl px-2.5 py-1.5 text-[11px] leading-snug'
+          : 'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs',
+      )}
     >
       <span>
         <strong className="font-bold text-[#005bb5]">{itemsCount} egyedi ingatlan</strong>
@@ -48,6 +55,8 @@ const MultiSourceNotice: FC<MultiSourceNoticeProps> = ({
   )
 }
 
+export type MarketStatsLayout = 'horizontal' | 'sidebar' | 'rail'
+
 interface MarketStatsBarProps {
   data: DashboardResponseDto | null
   sessionViewedUrls?: ReadonlySet<string>
@@ -55,6 +64,7 @@ interface MarketStatsBarProps {
   serverFilteredCount?: number
   medianPricePerSqm?: number | null
   showMultiSourceSummary?: boolean
+  layout?: MarketStatsLayout
 }
 
 function resolveActiveKpiCounts(
@@ -90,6 +100,7 @@ interface KpiPillButtonProps {
   iconBoxClass: string
   activePillClass: string
   icon: ReactNode
+  layout: MarketStatsLayout
   onClick: () => void
 }
 
@@ -104,35 +115,107 @@ const KpiPillButton: FC<KpiPillButtonProps> = ({
   iconBoxClass,
   activePillClass,
   icon,
+  layout,
   onClick,
-}) => (
-  <button
-    type="button"
-    data-testid={testId}
-    aria-pressed={isActive}
-    onClick={onClick}
-    className={cn(
-      'inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-left transition-all cursor-pointer whitespace-nowrap',
-      isActive
-        ? activeClasses
-        : 'border-[var(--border-hairline)] bg-white/75 text-[var(--text-primary)] hover:border-[#0071e3]/35',
-    )}
-  >
-    <span className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-full', iconBoxClass)}>
-      {icon}
-    </span>
-    <span className="text-xs font-semibold text-[var(--text-secondary)]">{label}</span>
-    <span className="text-xs font-extrabold text-[var(--text-primary)] tabular-nums">{count} db</span>
-    <span
+}) => {
+  if (layout === 'rail') {
+    const titleText = `${label}: ${count} db (${isActive ? activeLabel : inactiveLabel})`
+    return (
+      <button
+        type="button"
+        data-testid={testId}
+        aria-pressed={isActive}
+        aria-label={titleText}
+        title={titleText}
+        onClick={onClick}
+        className={cn(
+          'inline-flex w-10 flex-col items-center justify-center gap-0.5 rounded-xl border py-1.5 transition-all cursor-pointer tabular-nums',
+          isActive
+            ? activeClasses
+            : 'border-[var(--border-hairline)] bg-white/75 text-[var(--text-primary)] hover:border-[#0071e3]/35',
+        )}
+      >
+        <span className={cn('flex h-5 w-5 shrink-0 items-center justify-center rounded-full', iconBoxClass)}>
+          {icon}
+        </span>
+        <span className="text-[10px] font-extrabold leading-none text-[var(--text-primary)]">
+          {count}
+        </span>
+        <span className="sr-only">
+          {label} {count} db
+        </span>
+      </button>
+    )
+  }
+
+  if (layout === 'sidebar') {
+    return (
+      <button
+        type="button"
+        data-testid={testId}
+        aria-pressed={isActive}
+        onClick={onClick}
+        className={cn(
+          'flex w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-left transition-all cursor-pointer',
+          isActive
+            ? activeClasses
+            : 'border-[var(--border-hairline)] bg-white/75 text-[var(--text-primary)] hover:border-[#0071e3]/35',
+        )}
+      >
+        <span className="flex min-w-0 items-center gap-2">
+          <span className={cn('flex h-5 w-5 shrink-0 items-center justify-center rounded-full', iconBoxClass)}>
+            {icon}
+          </span>
+          <span className="truncate text-[11px] font-semibold text-[var(--text-secondary)]">
+            {label}
+          </span>
+        </span>
+        <span className="flex shrink-0 items-center gap-1.5">
+          <span className="text-xs font-extrabold text-[var(--text-primary)] tabular-nums">
+            {count} db
+          </span>
+          <span
+            className={cn(
+              'rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none',
+              isActive ? activePillClass : 'bg-black/5 text-[var(--text-secondary)]',
+            )}
+          >
+            {isActive ? activeLabel : inactiveLabel}
+          </span>
+        </span>
+      </button>
+    )
+  }
+
+  return (
+    <button
+      type="button"
+      data-testid={testId}
+      aria-pressed={isActive}
+      onClick={onClick}
       className={cn(
-        'rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none',
-        isActive ? activePillClass : 'bg-black/5 text-[var(--text-secondary)]',
+        'inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-left transition-all cursor-pointer whitespace-nowrap',
+        isActive
+          ? activeClasses
+          : 'border-[var(--border-hairline)] bg-white/75 text-[var(--text-primary)] hover:border-[#0071e3]/35',
       )}
     >
-      {isActive ? activeLabel : inactiveLabel}
-    </span>
-  </button>
-)
+      <span className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-full', iconBoxClass)}>
+        {icon}
+      </span>
+      <span className="text-xs font-semibold text-[var(--text-secondary)]">{label}</span>
+      <span className="text-xs font-extrabold text-[var(--text-primary)] tabular-nums">{count} db</span>
+      <span
+        className={cn(
+          'rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none',
+          isActive ? activePillClass : 'bg-black/5 text-[var(--text-secondary)]',
+        )}
+      >
+        {isActive ? activeLabel : inactiveLabel}
+      </span>
+    </button>
+  )
+}
 
 export const MarketStatsBar: FC<MarketStatsBarProps> = ({
   data,
@@ -141,6 +224,7 @@ export const MarketStatsBar: FC<MarketStatsBarProps> = ({
   serverFilteredCount,
   medianPricePerSqm,
   showMultiSourceSummary = true,
+  layout = 'horizontal',
 }) => {
   const { onlyNew, setOnlyNew, onlyBargain, setOnlyBargain } = useFilterStore()
   const { setDashboardTab, setListingSubView } = useUiStore()
@@ -157,14 +241,29 @@ export const MarketStatsBar: FC<MarketStatsBarProps> = ({
     setListingSubView('listings')
   }
 
+  const containerClass =
+    layout === 'rail'
+      ? 'flex w-[56px] shrink-0 flex-col items-center gap-1.5 rounded-2xl glass-chrome px-2 py-2.5'
+      : layout === 'sidebar'
+        ? 'flex w-[304px] shrink-0 flex-col gap-2 rounded-2xl glass-chrome p-2.5'
+        : 'flex flex-wrap items-center justify-between gap-2.5 rounded-2xl glass-surface px-3.5 py-2'
+
+  const groupClass =
+    layout === 'rail'
+      ? 'flex flex-col items-center gap-1.5'
+      : layout === 'sidebar'
+        ? 'flex flex-col gap-1.5'
+        : 'flex flex-wrap items-center gap-2'
+
   return (
     <div
       data-testid="market-stats-bar"
+      data-layout={layout}
       role="region"
       aria-label="Piaci gyorsösszegző szűrők"
-      className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl glass-surface px-3.5 py-2"
+      className={containerClass}
     >
-      <div className="flex flex-wrap items-center gap-2">
+      <div className={groupClass}>
         <KpiPillButton
           testId="kpi-filter-all"
           label="Összes Találat"
@@ -176,6 +275,7 @@ export const MarketStatsBar: FC<MarketStatsBarProps> = ({
           iconBoxClass="bg-[#0071e3]/12 text-[#0071e3]"
           activePillClass="bg-[#0071e3] text-white"
           icon={<Building2 className="h-3.5 w-3.5" />}
+          layout={layout}
           onClick={() => {
             setOnlyNew(false)
             setOnlyBargain(false)
@@ -194,6 +294,7 @@ export const MarketStatsBar: FC<MarketStatsBarProps> = ({
           iconBoxClass="bg-[var(--status-bargain-bg)] text-[var(--status-bargain-fg)]"
           activePillClass="bg-[var(--status-bargain-bg)] text-[var(--status-bargain-fg)]"
           icon={<Sparkles className="h-3.5 w-3.5" />}
+          layout={layout}
           onClick={() => {
             const next = !onlyNew
             setOnlyNew(next)
@@ -212,6 +313,7 @@ export const MarketStatsBar: FC<MarketStatsBarProps> = ({
           iconBoxClass="bg-amber-500/12 text-amber-700"
           activePillClass="bg-[var(--status-warn-bg)] text-[var(--status-warn-fg)]"
           icon={<TrendingDown className="h-3.5 w-3.5" />}
+          layout={layout}
           onClick={() => {
             const next = !onlyBargain
             setOnlyBargain(next)
@@ -220,12 +322,13 @@ export const MarketStatsBar: FC<MarketStatsBarProps> = ({
         />
       </div>
 
-      {showMultiSourceSummary && (
+      {showMultiSourceSummary && layout !== 'rail' && (
         <MultiSourceNotice
           itemsCount={summaryItems.length}
           totalSourceListingsCount={totalSourceListingsCount}
           serverFilteredCount={serverFilteredCount}
           medianPricePerSqm={medianPricePerSqm}
+          compact={layout === 'sidebar'}
         />
       )}
     </div>

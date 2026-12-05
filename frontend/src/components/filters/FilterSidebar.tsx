@@ -89,8 +89,8 @@ export const FilterSidebar: FC<FilterSidebarProps> = ({
       data-testid="search-panel-container"
       data-collapsed={isFiltersCollapsed ? 'true' : 'false'}
       aria-label="Keresési Paraméterek és Szűrők"
-      className={`sticky top-[76px] z-20 flex max-h-[calc(100vh-96px)] shrink-0 flex-col overflow-hidden rounded-2xl glass-chrome transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-        isFiltersCollapsed ? 'w-[56px]' : 'w-[304px]'
+      className={`flex min-h-0 flex-col overflow-hidden rounded-2xl glass-chrome transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+        isFiltersCollapsed ? 'w-[56px] shrink-0' : 'w-[304px] flex-1'
       }`}
     >
       {isFiltersCollapsed ? (

@@ -246,4 +246,38 @@ describe('MarketStatsBar component (3 interactive filter KPI cards)', () => {
 
     expect(screen.queryByTestId('multi-source-summary-notice')).toBeNull()
   })
+
+  it('renders stacked sidebar layout (304px) with compact multi-source notice and rail layout (56px) when collapsed', () => {
+    const items = [
+      createMockIngatlanItem({ id: 's-1', url: 'https://example.com/s-1', sourcesCount: 2 }),
+    ]
+    const { rerender } = render(
+      <MarketStatsBar
+        layout="sidebar"
+        data={{ ...sampleData, items }}
+        rawItems={items}
+        medianPricePerSqm={750664}
+      />,
+    )
+
+    const sidebarBar = screen.getByTestId('market-stats-bar')
+    expect(sidebarBar.getAttribute('data-layout')).toBe('sidebar')
+    expect(sidebarBar.className).toContain('w-[304px]')
+    expect(screen.getByTestId('multi-source-summary-notice')).toBeTruthy()
+
+    rerender(
+      <MarketStatsBar
+        layout="rail"
+        data={{ ...sampleData, items }}
+        rawItems={items}
+        medianPricePerSqm={750664}
+      />,
+    )
+
+    const railBar = screen.getByTestId('market-stats-bar')
+    expect(railBar.getAttribute('data-layout')).toBe('rail')
+    expect(railBar.className).toContain('w-[56px]')
+    expect(screen.queryByTestId('multi-source-summary-notice')).toBeNull()
+    expect(screen.getByTestId('kpi-filter-bargain').getAttribute('title')).toContain('Alkalmi Vételek')
+  })
 })

@@ -72,7 +72,6 @@ interface WorkspaceBodyProps {
   scopedHiddenItems: IngatlanItem[]
   scopedDiscountedItems: IngatlanItem[]
   hasSearched: boolean
-  medianPricePerSqm: number | undefined
   onTriggerSearch: () => void
   onClearHistory: (() => void) | undefined
 }
@@ -87,7 +86,6 @@ const WorkspaceBody: FC<WorkspaceBodyProps> = ({
   scopedHiddenItems,
   scopedDiscountedItems,
   hasSearched,
-  medianPricePerSqm,
   onTriggerSearch,
   onClearHistory,
 }) => {
@@ -113,19 +111,6 @@ const WorkspaceBody: FC<WorkspaceBodyProps> = ({
 
   return (
     <>
-      {!isArchiveView && (
-        <MarketStatsBar
-          data={searchState.data}
-          sessionViewedUrls={searchState.sessionViewedUrls}
-          rawItems={slice.activeRawItems}
-          serverFilteredCount={
-            listingSubView === 'listings' ? searchState.data?.filteredCount : undefined
-          }
-          medianPricePerSqm={listingSubView === 'listings' ? medianPricePerSqm : undefined}
-          showMultiSourceSummary={listingSubView === 'listings'}
-        />
-      )}
-
       {isArchiveView && (
         <ArchiveSubViewToolbar
           allCount={scopedRawArchiveItems.length}
@@ -160,6 +145,45 @@ const WorkspaceBody: FC<WorkspaceBodyProps> = ({
     </>
   )
 }
+
+interface LeftWorkspaceSidebarProps {
+  isCollapsed: boolean
+  showStats: boolean
+  isLiveListingsView: boolean
+  searchState: ReturnType<typeof useSearch>
+  activeRawItems: IngatlanItem[]
+  medianPricePerSqm: number | undefined
+  onSearch: () => void
+}
+
+const LeftWorkspaceSidebar: FC<LeftWorkspaceSidebarProps> = ({
+  isCollapsed,
+  showStats,
+  isLiveListingsView,
+  searchState,
+  activeRawItems,
+  medianPricePerSqm,
+  onSearch,
+}) => (
+  <div
+    className={`sticky top-[76px] z-20 flex max-h-[calc(100vh-96px)] shrink-0 flex-col gap-3 transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+      isCollapsed ? 'w-[56px]' : 'w-[304px]'
+    }`}
+  >
+    <FilterSidebar onSearch={onSearch} isLoading={searchState.isLoading} />
+    {showStats && (
+      <MarketStatsBar
+        layout={isCollapsed ? 'rail' : 'sidebar'}
+        data={searchState.data}
+        sessionViewedUrls={searchState.sessionViewedUrls}
+        rawItems={activeRawItems}
+        serverFilteredCount={isLiveListingsView ? searchState.data?.filteredCount : undefined}
+        medianPricePerSqm={isLiveListingsView ? medianPricePerSqm : undefined}
+        showMultiSourceSummary={isLiveListingsView}
+      />
+    )}
+  </div>
+)
 
 export const App: FC = () => {
   const searchState = useSearch()
@@ -253,13 +277,17 @@ export const App: FC = () => {
       />
 
       <div className="mx-auto flex w-full max-w-[1640px] items-start gap-5 px-6 py-5">
-        <FilterSidebar
+        <LeftWorkspaceSidebar
+          isCollapsed={ui.isFiltersCollapsed}
+          showStats={ui.dashboardTab === 'listings' && !isArchiveView}
+          isLiveListingsView={ui.listingSubView === 'listings'}
+          searchState={searchState}
+          activeRawItems={slice.activeRawItems}
+          medianPricePerSqm={medianPricePerSqm}
           onSearch={handleSearch}
-          isLoading={searchState.isLoading}
         />
 
         <main className="min-w-0 flex-1 space-y-4">
-
           {searchState.isError && (
             <SearchErrorBanner error={searchState.error} onRetry={handleSearch} />
           )}
@@ -293,7 +321,6 @@ export const App: FC = () => {
             scopedHiddenItems={scopedHiddenItems}
             scopedDiscountedItems={scopedDiscountedItems}
             hasSearched={hasSearched}
-            medianPricePerSqm={medianPricePerSqm}
             onTriggerSearch={handleSearch}
             onClearHistory={clearHistoryFn}
           />

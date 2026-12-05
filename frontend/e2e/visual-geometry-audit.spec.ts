@@ -466,6 +466,7 @@ async function runDesktopGeometryPass(page: Page, vp: ViewportSpec): Promise<voi
   assertPairwiseNamedBoxes([
     { label: 'TopNavBar', box: headerBox },
     { label: 'FilterSidebar', box: sidebarBox },
+    { label: 'MarketStatsBar', box: statsBox },
     { label: 'MainWorkspace', box: mainBoxOpen },
   ])
   assertPairwiseNamedBoxes([
@@ -474,6 +475,11 @@ async function runDesktopGeometryPass(page: Page, vp: ViewportSpec): Promise<voi
     { label: 'BulkActionBar', box: bulkBox },
     { label: 'FirstPropertyCard', box: firstCardBox },
   ])
+  if (sidebarBox && statsBox && mainBoxOpen) {
+    expect(Math.abs(statsBox.x - sidebarBox.x)).toBeLessThanOrEqual(2)
+    expect(statsBox.y).toBeGreaterThanOrEqual(sidebarBox.y + sidebarBox.height - 1)
+    expect(Math.abs(mainBoxOpen.y - sidebarBox.y)).toBeLessThanOrEqual(2)
+  }
 
   await collectPairwiseNonOverlappingBoxes(page.getByTestId('property-card'), 9, 'PropertyCard')
   await assertLightThemeAndLiquidGlassRubric(page)
@@ -497,10 +503,14 @@ async function runDesktopGeometryPass(page: Page, vp: ViewportSpec): Promise<voi
   const bulkBoxCollapsed = await bulkActionBar.boundingBox()
   const firstCardBoxCollapsed = await page.getByTestId('property-card').first().boundingBox()
   expect(collapsedSummaryBox).not.toBeNull()
-  if (sidebarBox && collapsedSummaryBox && statsBox && statsBoxCollapsed) {
+  if (sidebarBox && collapsedSummaryBox && statsBoxCollapsed && bulkBox && bulkBoxCollapsed) {
     expect(Math.abs(collapsedSummaryBox.x - sidebarBox.x)).toBeLessThanOrEqual(2)
     expect(collapsedSummaryBox.width).toBeLessThanOrEqual(64)
-    expect(Math.abs(statsBoxCollapsed.y - statsBox.y)).toBeLessThanOrEqual(2)
+    expect(statsBoxCollapsed.width).toBeLessThanOrEqual(64)
+    expect(statsBoxCollapsed.y).toBeGreaterThanOrEqual(
+      collapsedSummaryBox.y + collapsedSummaryBox.height - 1,
+    )
+    expect(Math.abs(bulkBoxCollapsed.y - bulkBox.y)).toBeLessThanOrEqual(2)
   }
   assertPairwiseNamedBoxes([
     { label: 'TopNavBar', box: headerBoxCollapsed },
