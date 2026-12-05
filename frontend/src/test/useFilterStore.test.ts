@@ -212,5 +212,87 @@ describe('useFilterStore', () => {
       expect(state.sortOption).toBe('price_desc')
       expect(state.onlyBargain).toBe(true)
     })
+
+    it('applies preset criteria together with full uiFilters and resolves mutual exclusions (#549)', () => {
+      useFilterStore.getState().applyPreset(
+        {
+          cities: ['Debrecen'],
+          city: 'Debrecen',
+          propertyType: 'LAKAS',
+          minPriceMillion: 45,
+          maxPriceMillion: 85,
+          portals: ['dh', 'oc'],
+          excludeViewed: true,
+          onlyNewConstruction: true,
+        },
+        {
+          sortOption: 'bargain_desc',
+          onlyNew: true,
+          excludeNew: true, // mutually exclusive with onlyNew -> should resolve to false
+          onlyBargain: true,
+          excludeBargain: true, // mutually exclusive with onlyBargain -> should resolve to false
+          onlyViewed: true, // mutually exclusive with criteria.excludeViewed -> should resolve to false
+          excludeNewConstruction: true, // mutually exclusive with criteria.onlyNewConstruction -> should resolve to false
+          onlyMultiSource: true,
+          excludeMultiSource: true, // mutually exclusive with onlyMultiSource -> should resolve to false
+          excludeNoImage: true,
+          onlyNoImage: false,
+          includeHidden: true,
+          showHidden: false,
+          quickSearchQuery: 'felújított erkély',
+          selectedPortalFilter: 'oc',
+        },
+      )
+
+      const state = useFilterStore.getState()
+      expect(state.criteria.cities).toEqual(['Debrecen'])
+      expect(state.criteria.propertyType).toBe('LAKAS')
+      expect(state.criteria.excludeViewed).toBe(true)
+      expect(state.criteria.onlyNewConstruction).toBe(true)
+      expect(state.sortOption).toBe('bargain_desc')
+      expect(state.onlyNew).toBe(true)
+      expect(state.excludeNew).toBe(false)
+      expect(state.onlyBargain).toBe(true)
+      expect(state.excludeBargain).toBe(false)
+      expect(state.onlyViewed).toBe(false)
+      expect(state.excludeNewConstruction).toBe(false)
+      expect(state.onlyMultiSource).toBe(true)
+      expect(state.excludeMultiSource).toBe(false)
+      expect(state.excludeNoImage).toBe(true)
+      expect(state.onlyNoImage).toBe(false)
+      expect(state.includeHidden).toBe(true)
+      expect(state.showHidden).toBe(false)
+      expect(state.quickSearchQuery).toBe('felújított erkély')
+      expect(state.selectedPortalFilter).toBe('oc')
+      expect(localStorage.getItem('preferred_sort_option')).toBe('bargain_desc')
+      expect(localStorage.getItem('preferred_exclude_viewed')).toBe('true')
+      expect(localStorage.getItem('preferred_only_multi_source')).toBe('true')
+      expect(localStorage.getItem('preferred_exclude_multi_source')).toBe('false')
+      expect(localStorage.getItem('preferred_exclude_no_image')).toBe('true')
+    })
+
+    it('preserves existing UI filters when applying a legacy preset without uiFilters (#549)', () => {
+      useFilterStore.getState().setSortOption('area_desc')
+      useFilterStore.getState().setOnlyBargain(true)
+      useFilterStore.getState().setQuickSearchQuery('kertváros')
+
+      useFilterStore.getState().applyPreset(
+        {
+          cities: ['Szeged'],
+          city: 'Szeged',
+          propertyType: 'HAZ',
+          portals: ['dh', 'oc'],
+          excludeViewed: false,
+          onlyNewConstruction: false,
+        },
+        null,
+      )
+
+      const state = useFilterStore.getState()
+      expect(state.criteria.cities).toEqual(['Szeged'])
+      expect(state.sortOption).toBe('area_desc')
+      expect(state.onlyBargain).toBe(true)
+      expect(state.quickSearchQuery).toBe('kertváros')
+    })
   })
 })

@@ -19,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import ingatlanok.model.IngatlanItem;
+import ingatlanok.model.PresetUiFilters;
 import ingatlanok.model.PriceHistoryEntry;
 import ingatlanok.model.PriceInfo;
 import ingatlanok.model.PropertyDetails;
@@ -632,12 +633,22 @@ class JpaIngatlanStorageTest {
     criteria.setMinPriceMillion(40);
     criteria.setMaxPriceMillion(75);
 
-    SearchPreset preset = new SearchPreset(null, "Debrecen Belváros", criteria, null, null, null);
+    PresetUiFilters uiFilters =
+        PresetUiFilters.builder()
+            .sortOption("bargain_desc")
+            .onlyBargain(true)
+            .excludeNoImage(true)
+            .quickSearchQuery("erkély")
+            .selectedPortalFilter("dh")
+            .build();
+    SearchPreset preset =
+        new SearchPreset(null, "Debrecen Belváros", criteria, uiFilters, null, null, null);
     SearchPreset saved = storage.savePreset(preset);
 
     assertNotNull(saved.id());
     assertEquals("Debrecen Belváros", saved.name());
     assertEquals("Debrecen", saved.criteria().getCity());
+    assertEquals(uiFilters, saved.uiFilters());
     assertNotNull(saved.createdAt());
     assertNotNull(saved.updatedAt());
 
@@ -648,10 +659,12 @@ class JpaIngatlanStorageTest {
     SearchPreset used = storage.markPresetAsUsed(saved.id()).orElseThrow();
     assertNotNull(used.lastUsedAt());
     assertEquals(saved.updatedAt(), used.updatedAt());
+    assertEquals(uiFilters, used.uiFilters());
 
     SearchPreset updatePayload = new SearchPreset(saved.id(), "Debrecen Nagyerdei Lakások", null, null, null, null);
     SearchPreset updated = storage.updatePreset(saved.id(), updatePayload).orElseThrow();
     assertEquals("Debrecen Nagyerdei Lakások", updated.name());
+    assertEquals(uiFilters, updated.uiFilters());
 
     assertTrue(storage.deletePreset(saved.id()));
     assertFalse(storage.deletePreset(saved.id()));

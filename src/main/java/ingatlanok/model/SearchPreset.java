@@ -6,7 +6,8 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
- * Immutable search preset record storing a user-defined name, search criteria, and audit timestamps.
+ * Immutable search preset record storing a user-defined name, search criteria, optional UI filter
+ * settings, and audit timestamps.
  */
 public record SearchPreset(
     Long id,
@@ -18,6 +19,18 @@ public record SearchPreset(
         @Size(max = 100, message = "A preset neve legfeljebb 100 karakter lehet!")
         String name,
     @Valid SearchCriteria criteria,
+    @Valid PresetUiFilters uiFilters,
     String createdAt,
     String updatedAt,
-    String lastUsedAt) {}
+    String lastUsedAt) {
+
+  public SearchPreset(
+      Long id,
+      String name,
+      SearchCriteria criteria,
+      String createdAt,
+      String updatedAt,
+      String lastUsedAt) {
+    this(id, name, criteria, null, createdAt, updatedAt, lastUsedAt);
+  }
+}

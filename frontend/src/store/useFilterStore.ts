@@ -21,10 +21,19 @@ import {
   DEFAULT_CRITERIA,
   resolvePortalFilterForPortals,
   sanitizeCriteriaPartial,
+  extractPresetUiFilters,
+  resolvePresetUiFiltersState,
   type FilterState,
 } from './filterStoreHelpers'
 
-export { DEFAULT_PORTALS, computeCriteriaHash, SORT_OPTIONS, isSortOption, type SortOption }
+export {
+  DEFAULT_PORTALS,
+  computeCriteriaHash,
+  SORT_OPTIONS,
+  isSortOption,
+  extractPresetUiFilters,
+  type SortOption,
+}
 
 export const useFilterStore = create<FilterState>((set, get) => {
   const initial = parseUrlParams()
@@ -72,6 +81,29 @@ export const useFilterStore = create<FilterState>((set, get) => {
     lastExecutedCriteriaHash: null,
 
     setCriteria: updateCriteria,
+
+    applyPreset: (criteriaPartial, uiFilters) => {
+      const sanitized = sanitizeCriteriaPartial(criteriaPartial)
+      const nextCriteria: SearchCriteria = { ...DEFAULT_CRITERIA, ...sanitized }
+      safeSetStorageItem('preferred_exclude_viewed', String(Boolean(nextCriteria.excludeViewed)))
+
+      if (uiFilters) {
+        const resolved = resolvePresetUiFiltersState(uiFilters, nextCriteria)
+        safeSetStorageItem('preferred_sort_option', resolved.sortOption)
+        safeSetStorageItem('preferred_only_multi_source', String(resolved.onlyMultiSource))
+        safeSetStorageItem('preferred_exclude_multi_source', String(resolved.excludeMultiSource))
+        safeSetStorageItem('preferred_exclude_no_image', String(resolved.excludeNoImage))
+        set({ criteria: nextCriteria, ...resolved })
+      } else {
+        set((state) => ({
+          criteria: nextCriteria,
+          onlyViewed: nextCriteria.excludeViewed ? false : state.onlyViewed,
+          excludeNewConstruction: nextCriteria.onlyNewConstruction ? false : state.excludeNewConstruction,
+          selectedPortalFilter: resolvePortalFilterForPortals(nextCriteria.portals, state.selectedPortalFilter),
+        }))
+      }
+      get().syncToUrl('replace')
+    },
 
     addCity: (city) => {
       const trimmed = city.trim()

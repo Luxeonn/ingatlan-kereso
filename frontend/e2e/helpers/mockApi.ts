@@ -538,6 +538,7 @@ async function handlePresetRoutes(
         id: state.nextPresetId++,
         name: body?.name ?? 'Mentett sablon',
         criteria: body?.criteria ?? state.config,
+        uiFilters: body?.uiFilters ?? null,
         createdAt: now,
         updatedAt: now,
         lastUsedAt: null,

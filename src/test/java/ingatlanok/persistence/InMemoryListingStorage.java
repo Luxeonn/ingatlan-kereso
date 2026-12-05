@@ -383,7 +383,10 @@ public class InMemoryListingStorage implements ListingStorage, ConfigStorage {
             id,
             preset.name() != null ? preset.name().trim() : "Névtelen sablon",
             preset.criteria() != null ? preset.criteria() : new SearchCriteria(),
-            now, now, preset.lastUsedAt());
+            preset.uiFilters(),
+            now,
+            now,
+            preset.lastUsedAt());
     presets.put(id, saved);
     return saved;
   }
@@ -397,9 +400,16 @@ public class InMemoryListingStorage implements ListingStorage, ConfigStorage {
     String now = java.time.Instant.now().toString();
     String name = (preset.name() != null && !preset.name().isBlank()) ? preset.name().trim() : existing.name();
     SearchCriteria criteria = preset.criteria() != null ? preset.criteria() : existing.criteria();
+    var uiFilters = preset.uiFilters() != null ? preset.uiFilters() : existing.uiFilters();
     SearchPreset updated =
         new SearchPreset(
-            id, name, criteria, existing.createdAt() != null ? existing.createdAt() : now, now, existing.lastUsedAt());
+            id,
+            name,
+            criteria,
+            uiFilters,
+            existing.createdAt() != null ? existing.createdAt() : now,
+            now,
+            existing.lastUsedAt());
     presets.put(id, updated);
     return Optional.of(updated);
   }
@@ -417,7 +427,12 @@ public class InMemoryListingStorage implements ListingStorage, ConfigStorage {
     SearchPreset existing = presets.get(id);
     SearchPreset updated =
         new SearchPreset(
-            id, existing.name(), existing.criteria(), existing.createdAt(), existing.updatedAt(),
+            id,
+            existing.name(),
+            existing.criteria(),
+            existing.uiFilters(),
+            existing.createdAt(),
+            existing.updatedAt(),
             java.time.Instant.now().toString());
     presets.put(id, updated);
     return Optional.of(updated);
