@@ -132,20 +132,11 @@ describe('FilterSidebar component', () => {
     expect(onSearch).toHaveBeenCalledTimes(1)
   })
 
-  it('does not trigger onSearch when interacting with SearchPresetsBar (#394)', () => {
+  it('keeps SearchPresetsBar decoupled from FilterSidebar (#394, #545)', () => {
     renderFilterSidebar(false)
 
-    // Open the preset create form in SearchPresetsBar
-    const savePresetBtn = screen.getByTestId('save-preset-button')
-    fireEvent.click(savePresetBtn)
-
-    // The submit button inside SearchPresetsBar
-    const presetSaveSubmitBtn = screen.getByTitle('Mentés sablonként')
-    expect(presetSaveSubmitBtn).toBeTruthy()
-
-    // Submitting preset should not trigger onSearch
-    fireEvent.click(presetSaveSubmitBtn)
-    expect(onSearch).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('search-presets-bar')).toBeNull()
+    expect(screen.queryByTestId('save-preset-button')).toBeNull()
   })
 })
 
