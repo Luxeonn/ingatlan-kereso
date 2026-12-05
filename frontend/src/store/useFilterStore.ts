@@ -210,7 +210,7 @@ export const useFilterStore = create<FilterState>((set, get) => {
       safeSetStorageItem('preferred_exclude_viewed', 'false')
       safeSetStorageItem('preferred_exclude_multi_source', 'false')
       safeSetStorageItem('preferred_only_multi_source', 'false')
-      safeSetStorageItem('preferred_exclude_no_image', 'false')
+      safeSetStorageItem('preferred_exclude_no_image', 'true')
       set({
         criteria: { ...DEFAULT_CRITERIA, excludeViewed: false },
         sortOption: 'price_asc',
@@ -222,7 +222,7 @@ export const useFilterStore = create<FilterState>((set, get) => {
         excludeNewConstruction: false,
         excludeMultiSource: false,
         onlyMultiSource: false,
-        excludeNoImage: false,
+        excludeNoImage: true,
         onlyNoImage: false,
         includeHidden: false,
         quickSearchQuery: '',

@@ -70,19 +70,19 @@ describe('BulkActionBar & Customizable QuickFilterChipsRow (#359)', () => {
     expect(within(filterRow).getByTestId('bargain-filter-toggle')).toBeTruthy()
     expect(within(filterRow).getByRole('button', { name: /Új találatok/i })).toBeTruthy()
     expect(within(filterRow).getByTestId('hidden-filter-toggle')).toBeTruthy()
+    expect(within(filterRow).getByTestId('exclude-no-image-filter')).toBeTruthy()
 
     // Non-default filters are not pinned initially
     expect(within(filterRow).queryByRole('button', { name: /Megtekintettek/i })).toBeNull()
     expect(within(filterRow).queryByRole('button', { name: /Új építésű/i })).toBeNull()
     expect(within(filterRow).queryByRole('button', { name: /Összevontak/i })).toBeNull()
-    expect(within(filterRow).queryByTestId('exclude-no-image-filter')).toBeNull()
 
-    // Selector button shows (3/7)
+    // Selector button shows (4/7)
     const selectorBtn = within(filterRow).getByTestId('quick-filter-selector-btn')
-    expect(selectorBtn.textContent).toContain('Szűrők (3/7)')
+    expect(selectorBtn.textContent).toContain('Szűrők (4/7)')
   })
 
-  it('AC4: allows customizing pinned quick filters via popover (max 3), disables unchecked options at limit, and persists to localStorage', () => {
+  it('AC4: allows customizing pinned quick filters via popover and persists to localStorage', () => {
     render(
       <BulkActionBar
         items={sampleItems}
@@ -100,14 +100,16 @@ describe('BulkActionBar & Customizable QuickFilterChipsRow (#359)', () => {
     const bargainCheckbox = screen.getByTestId('quick-filter-checkbox-bargain') as HTMLInputElement
     const onlyNewCheckbox = screen.getByTestId('quick-filter-checkbox-onlyNew') as HTMLInputElement
     const hiddenCheckbox = screen.getByTestId('quick-filter-checkbox-hidden') as HTMLInputElement
+    const excludeNoImageCheckbox = screen.getByTestId('quick-filter-checkbox-excludeNoImage') as HTMLInputElement
     const excludeViewedCheckbox = screen.getByTestId('quick-filter-checkbox-excludeViewed') as HTMLInputElement
     const newConstructionCheckbox = screen.getByTestId('quick-filter-checkbox-onlyNewConstruction') as HTMLInputElement
     const onlyMultiCheckbox = screen.getByTestId('quick-filter-checkbox-onlyMultiSource') as HTMLInputElement
 
-    // Initially 3 are checked, and remaining unchecked options are enabled (can pin up to all 7)
+    // Initially 4 are checked, and remaining unchecked options are enabled (can pin up to all 7)
     expect(bargainCheckbox.checked).toBe(true)
     expect(onlyNewCheckbox.checked).toBe(true)
     expect(hiddenCheckbox.checked).toBe(true)
+    expect(excludeNoImageCheckbox.checked).toBe(true)
     expect(excludeViewedCheckbox.checked).toBe(false)
     expect(excludeViewedCheckbox.disabled).toBe(false)
     expect(newConstructionCheckbox.checked).toBe(false)
@@ -115,23 +117,28 @@ describe('BulkActionBar & Customizable QuickFilterChipsRow (#359)', () => {
     expect(onlyMultiCheckbox.checked).toBe(false)
     expect(onlyMultiCheckbox.disabled).toBe(false)
 
-    // Uncheck 'hidden' -> now 2/7 selected, unchecked options become enabled
+    // Uncheck 'hidden' -> now 3/7 selected, unchecked options remain enabled
     fireEvent.click(hiddenCheckbox)
-    expect(useUiStore.getState().pinnedQuickFilters).toEqual(['bargain', 'onlyNew'])
-    expect(selectorBtn.textContent).toContain('Szűrők (2/7)')
+    expect(useUiStore.getState().pinnedQuickFilters).toEqual(['bargain', 'onlyNew', 'excludeNoImage'])
+    expect(selectorBtn.textContent).toContain('Szűrők (3/7)')
     expect(screen.queryByTestId('hidden-filter-toggle')).toBeNull()
     expect(excludeViewedCheckbox.disabled).toBe(false)
     expect(newConstructionCheckbox.disabled).toBe(false)
     expect(onlyMultiCheckbox.disabled).toBe(false)
 
-    // Check 'excludeViewed' -> back to 3/7 selected
+    // Check 'excludeViewed' -> back to 4/7 selected
     fireEvent.click(excludeViewedCheckbox)
-    expect(useUiStore.getState().pinnedQuickFilters).toEqual(['bargain', 'onlyNew', 'excludeViewed'])
-    expect(selectorBtn.textContent).toContain('Szűrők (3/7)')
+    expect(useUiStore.getState().pinnedQuickFilters).toEqual([
+      'bargain',
+      'onlyNew',
+      'excludeNoImage',
+      'excludeViewed',
+    ])
+    expect(selectorBtn.textContent).toContain('Szűrők (4/7)')
 
     // Verify localStorage persistence
     const stored = JSON.parse(localStorage.getItem('pinned_quick_filters') || '[]')
-    expect(stored).toEqual(['bargain', 'onlyNew', 'excludeViewed'])
+    expect(stored).toEqual(['bargain', 'onlyNew', 'excludeNoImage', 'excludeViewed'])
 
     // Verify the newly pinned 'Megtekintettek' button is rendered and interactive
     const excludeViewedChip = screen.getByRole('button', { name: /Megtekintettek/i })
@@ -409,7 +416,7 @@ describe('BulkActionBar result counter with multi-source listings (#358)', () =>
     expect(screen.queryByTestId('exclude-no-image-filter-count')).toBeNull()
   })
 
-  it('pins, toggles, and counts items without valid images on exclude-no-image-filter (#460, #503)', () => {
+  it('pins and activates exclude-no-image-filter by default, counts items without valid images, and toggles off/on (#460, #503, #547)', () => {
     useUiStore.setState({ pinnedQuickFilters: [...DEFAULT_PINNED_QUICK_FILTERS] })
     const itemsMixedImages: IngatlanItem[] = [
       createMockIngatlanItem({ id: 'img-1', imageUrl: 'https://dh.hu/1.jpg' }),
@@ -435,13 +442,15 @@ describe('BulkActionBar result counter with multi-source listings (#358)', () =>
       />,
     )
 
-    fireEvent.click(screen.getByTestId('quick-filter-selector-btn'))
-    fireEvent.click(screen.getByTestId('quick-filter-checkbox-excludeNoImage'))
-
     const chip = screen.getByTestId('exclude-no-image-filter')
     expect(chip).toBeTruthy()
     expect(screen.getByTestId('exclude-no-image-filter-count').textContent).toBe('2')
+    expect(useFilterStore.getState().excludeNoImage).toBe(true)
+    expect(chip.getAttribute('aria-pressed')).toBe('true')
+
+    fireEvent.click(chip)
     expect(useFilterStore.getState().excludeNoImage).toBe(false)
+    expect(chip.getAttribute('aria-pressed')).toBe('false')
 
     fireEvent.click(chip)
     expect(useFilterStore.getState().excludeNoImage).toBe(true)

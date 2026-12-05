@@ -53,7 +53,9 @@ export function getStoredOnlyMultiSource(): boolean {
 }
 
 export function getStoredExcludeNoImage(): boolean {
-  return safeParseStorageBoolean(safeGetStorageItem('preferred_exclude_no_image'))
+  const raw = safeGetStorageItem('preferred_exclude_no_image')
+  if (raw === null) return true
+  return safeParseStorageBoolean(raw)
 }
 
 export const DEFAULT_CRITERIA: SearchCriteria = {
