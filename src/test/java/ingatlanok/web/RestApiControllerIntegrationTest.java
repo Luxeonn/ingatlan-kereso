@@ -24,6 +24,7 @@ import ingatlanok.common.JsonSupport;
 import ingatlanok.config.RequestLoggingFilter;
 import ingatlanok.config.SecurityHeadersFilter;
 import ingatlanok.model.IngatlanItem;
+import ingatlanok.model.PresetUiFilters;
 import ingatlanok.model.SearchCriteria;
 import ingatlanok.model.SearchPreset;
 import ingatlanok.persistence.ListingStorage;
@@ -119,7 +120,18 @@ class RestApiControllerIntegrationTest {
     criteria.setMinPriceMillion(70);
     criteria.setMaxPriceMillion(120);
 
-    SearchPreset newPreset = new SearchPreset(null, "Hajdúszoboszló Ház 70-120M", criteria, null, null, null);
+    PresetUiFilters uiFilters =
+        PresetUiFilters.builder()
+            .sortOption("price_desc")
+            .onlyNew(true)
+            .onlyBargain(true)
+            .excludeNoImage(true)
+            .quickSearchQuery("terasz")
+            .selectedPortalFilter("oc")
+            .build();
+    SearchPreset newPreset =
+        new SearchPreset(
+            null, "Hajdúszoboszló Ház 70-120M", criteria, uiFilters, null, null, null);
 
     String createResponse =
         mockMvc
@@ -132,6 +144,12 @@ class RestApiControllerIntegrationTest {
             .andExpect(jsonPath("$.name").value("Hajdúszoboszló Ház 70-120M"))
             .andExpect(jsonPath("$.criteria.city").value("Hajdúszoboszló"))
             .andExpect(jsonPath("$.criteria.minPriceMillion").value(70))
+            .andExpect(jsonPath("$.uiFilters.sortOption").value("price_desc"))
+            .andExpect(jsonPath("$.uiFilters.onlyNew").value(true))
+            .andExpect(jsonPath("$.uiFilters.onlyBargain").value(true))
+            .andExpect(jsonPath("$.uiFilters.excludeNoImage").value(true))
+            .andExpect(jsonPath("$.uiFilters.quickSearchQuery").value("terasz"))
+            .andExpect(jsonPath("$.uiFilters.selectedPortalFilter").value("oc"))
             .andExpect(jsonPath("$.createdAt").exists())
             .andReturn()
             .getResponse()
@@ -144,7 +162,8 @@ class RestApiControllerIntegrationTest {
         .perform(
             post("/api/presets/" + presetId + "/use"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.lastUsedAt").exists());
+        .andExpect(jsonPath("$.lastUsedAt").exists())
+        .andExpect(jsonPath("$.uiFilters.sortOption").value("price_desc"));
 
     SearchCriteria updatedCriteria = new SearchCriteria();
     updatedCriteria.setCity("Debrecen");
@@ -158,7 +177,8 @@ class RestApiControllerIntegrationTest {
                 .content(JsonSupport.mapper().writeValueAsString(updatePayload)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.name").value("Debrecen Ház 80M+"))
-        .andExpect(jsonPath("$.criteria.city").value("Debrecen"));
+        .andExpect(jsonPath("$.criteria.city").value("Debrecen"))
+        .andExpect(jsonPath("$.uiFilters.quickSearchQuery").value("terasz"));
 
     mockMvc
         .perform(delete("/api/presets/" + presetId))

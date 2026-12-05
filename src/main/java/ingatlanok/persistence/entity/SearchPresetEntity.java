@@ -44,6 +44,10 @@ public class SearchPresetEntity {
   @Column(name = "criteria_json", columnDefinition = "TEXT", nullable = false)
   private String criteriaJson;
 
+  @Lob
+  @Column(name = "ui_filters_json", columnDefinition = "TEXT")
+  private String uiFiltersJson;
+
   @Column(name = "created_at", length = 50)
   private String createdAt;
 

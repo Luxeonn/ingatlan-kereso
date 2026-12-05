@@ -1,4 +1,4 @@
-import type { SearchCriteria } from '../types/api'
+import type { PresetUiFilters, SearchCriteria } from '../types/api'
 import type { PropertyType } from '../types/property'
 import type { PortalId, PortalFilterOption } from '../types/portal'
 import { normalizePortalKey } from '../utils/formatters'
@@ -105,6 +105,78 @@ export function sanitizeCriteriaPartial(partial: Partial<SearchCriteria>): Parti
   return sanitized
 }
 
+export function extractPresetUiFilters(state: FilterState): PresetUiFilters {
+  return {
+    sortOption: state.sortOption,
+    onlyNew: state.onlyNew,
+    excludeNew: state.excludeNew,
+    onlyBargain: state.onlyBargain,
+    excludeBargain: state.excludeBargain,
+    onlyViewed: state.onlyViewed,
+    excludeNewConstruction: state.excludeNewConstruction,
+    onlyMultiSource: state.onlyMultiSource,
+    excludeMultiSource: state.excludeMultiSource,
+    excludeNoImage: state.excludeNoImage,
+    onlyNoImage: state.onlyNoImage,
+    includeHidden: state.includeHidden,
+    showHidden: state.showHidden,
+    quickSearchQuery: state.quickSearchQuery,
+    selectedPortalFilter: String(state.selectedPortalFilter),
+  }
+}
+
+export interface ResolvedPresetUiFilters {
+  sortOption: SortOption
+  onlyNew: boolean
+  excludeNew: boolean
+  onlyBargain: boolean
+  excludeBargain: boolean
+  onlyViewed: boolean
+  excludeNewConstruction: boolean
+  onlyMultiSource: boolean
+  excludeMultiSource: boolean
+  excludeNoImage: boolean
+  onlyNoImage: boolean
+  includeHidden: boolean
+  showHidden: boolean
+  quickSearchQuery: string
+  selectedPortalFilter: string
+}
+
+export function resolvePresetUiFiltersState(
+  uiFilters: PresetUiFilters,
+  nextCriteria: SearchCriteria,
+): ResolvedPresetUiFilters {
+  const onlyNew = Boolean(uiFilters.onlyNew)
+  const onlyBargain = Boolean(uiFilters.onlyBargain)
+  const onlyMultiSource = Boolean(uiFilters.onlyMultiSource)
+  const onlyNoImage = Boolean(uiFilters.onlyNoImage)
+  const showHidden = Boolean(uiFilters.showHidden)
+
+  return {
+    sortOption: isSortOption(uiFilters.sortOption) ? uiFilters.sortOption : 'price_asc',
+    onlyNew,
+    excludeNew: onlyNew ? false : Boolean(uiFilters.excludeNew),
+    onlyBargain,
+    excludeBargain: onlyBargain ? false : Boolean(uiFilters.excludeBargain),
+    onlyViewed: nextCriteria.excludeViewed ? false : Boolean(uiFilters.onlyViewed),
+    excludeNewConstruction: nextCriteria.onlyNewConstruction
+      ? false
+      : Boolean(uiFilters.excludeNewConstruction),
+    onlyMultiSource,
+    excludeMultiSource: onlyMultiSource ? false : Boolean(uiFilters.excludeMultiSource),
+    onlyNoImage,
+    excludeNoImage: onlyNoImage ? false : Boolean(uiFilters.excludeNoImage),
+    showHidden,
+    includeHidden: showHidden ? false : Boolean(uiFilters.includeHidden),
+    quickSearchQuery: typeof uiFilters.quickSearchQuery === 'string' ? uiFilters.quickSearchQuery : '',
+    selectedPortalFilter: resolvePortalFilterForPortals(
+      nextCriteria.portals,
+      uiFilters.selectedPortalFilter || 'all',
+    ),
+  }
+}
+
 export interface FilterState {
   criteria: SearchCriteria
   sortOption: SortOption
@@ -125,6 +197,7 @@ export interface FilterState {
   lastExecutedCriteriaHash: string | null
 
   setCriteria: (criteria: Partial<SearchCriteria>) => void
+  applyPreset: (criteria: Partial<SearchCriteria>, uiFilters?: PresetUiFilters | null) => void
   addCity: (city: string) => void
   removeCity: (city: string) => void
   setCities: (cities: string[]) => void

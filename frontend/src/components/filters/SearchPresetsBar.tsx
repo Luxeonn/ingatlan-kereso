@@ -11,7 +11,7 @@ import {
   useDeletePreset,
   useApplyPreset,
 } from '../../hooks/usePresets'
-import { useFilterStore } from '../../store/useFilterStore'
+import { extractPresetUiFilters, useFilterStore } from '../../store/useFilterStore'
 import type { SearchPreset } from '../../types/api'
 import {
   PresetFeedbackBanners,
@@ -83,7 +83,7 @@ export const SearchPresetsBar: FC<SearchPresetsBarProps> = ({
   layout = 'card',
   onExpandSidebar,
 }) => {
-  const { criteria, setCriteria } = useFilterStore()
+  const { criteria, applyPreset } = useFilterStore()
   const { data, isLoading, isError } = usePresets()
   const presets = Array.isArray(data) ? data : []
   const createMutation = useCreatePreset()
@@ -131,8 +131,9 @@ export const SearchPresetsBar: FC<SearchPresetsBarProps> = ({
       return
     }
     setErrorMessage(null)
+    const uiFilters = extractPresetUiFilters(useFilterStore.getState())
     createMutation.mutate(
-      { name: trimmed, criteria },
+      { name: trimmed, criteria, uiFilters },
       {
         onSuccess: (saved) => {
           setIsCreating(false)
@@ -155,7 +156,7 @@ export const SearchPresetsBar: FC<SearchPresetsBarProps> = ({
   const handleSelectPreset = (preset: SearchPreset) => {
     if (!preset.criteria) return
     setActivePresetId(preset.id)
-    setCriteria(preset.criteria)
+    applyPreset(preset.criteria, preset.uiFilters)
     applyMutation.mutate(preset.id)
     onSearch()
   }
