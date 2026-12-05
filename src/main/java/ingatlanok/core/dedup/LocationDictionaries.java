@@ -83,7 +83,7 @@ final class LocationDictionaries {
 
   static final List<String> QUARTER_NOISE_TOKENS = List.of(
       "emelet", "foldszint", "fszt", "tetoter", "zaroszint",
-      "lakoovezet", "kisterseg", "agglomeracio");
+      "lakoovezet", "kisterseg", "agglomeracio", "megye", "varmegye");
 
   static final Set<String> TITLE_COMMA_NON_QUARTER_TOKENS = Set.of(
       "elado", "kiado", "szoba", "szobas", "lakas", "panel", "panellakas",

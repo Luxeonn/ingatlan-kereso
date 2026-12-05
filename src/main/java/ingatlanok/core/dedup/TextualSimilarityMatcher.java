@@ -29,12 +29,20 @@ public final class TextualSimilarityMatcher {
           "fedezze", "fel", "almai", "otthonat", "varja", "ont", "sziveben",
           "csaladi", "ikerhaz", "sorhaz", "tegla", "panel",
           "panellakas", "teglalakas", "garzon", "garzonlakas",
-          "kisterseg", "kistersegben", "jaras", "megye", "megyeben");
+          "kisterseg", "kistersegben", "jaras", "jarasban",
+          "megye", "megyeben", "varmegye", "varmegyeben",
+          "areses", "ritka", "ajanlat", "alkalmi", "reszen",
+          "surgos", "premium", "kiemelt", "megbizas");
+
+  private static final Set<String> ADMIN_SUFFIX_TOKENS =
+      Set.of(
+          "kisterseg", "kistersegben", "jaras", "jarasban",
+          "megye", "megyeben", "varmegye", "varmegyeben");
 
   private static final Set<String> MULTI_GEN_MARKERS =
       Set.of(
-          "ketgeneracios", "ket-generacios", "2-generacios", "2generacios",
-          "ket-epulet", "2-epulet", "ket-lakresz", "2-lakresz", "osszekoltoz");
+          "ketgeneracios", "ket-generacios", "ket-generacio", "2-generacios", "2generacios",
+          "2-generacio", "ket-epulet", "2-epulet", "ket-lakresz", "2-lakresz", "osszekoltoz");
 
   private TextualSimilarityMatcher() {}
 
@@ -53,18 +61,37 @@ public final class TextualSimilarityMatcher {
 
     String[] parts = stripped.split("[^a-z]+");
     Set<String> tokens = new HashSet<>();
-    for (String part : parts) {
+    for (int i = 0; i < parts.length; i++) {
+      String part = parts[i];
       if (part == null || part.isBlank()) {
         continue;
       }
       String clean = part.trim();
+      boolean followedByAdminSuffix = i + 1 < parts.length && ADMIN_SUFFIX_TOKENS.contains(parts[i + 1]);
       if (clean.length() >= 3
           && !STOPWORDS.contains(clean)
+          && !followedByAdminSuffix
           && !isCityToken(clean, cityPrefix)) {
         tokens.add(clean);
       }
     }
     return tokens;
+  }
+
+  /**
+   * Checks if both items are pure generic subregion templates (containing "kisterseg" with no
+   * distinctive title tokens) posted by different or missing user IDs.
+   */
+  public static boolean isUnscopedSubregionPair(IngatlanItem a, IngatlanItem b) {
+    if (a == null || b == null || hasSameUserIdInUrl(a, b)) {
+      return false;
+    }
+    String slugA = SlugUtils.toSlug(a.getTitle());
+    String slugB = SlugUtils.toSlug(b.getTitle());
+    return slugA.contains("kisterseg")
+        && slugB.contains("kisterseg")
+        && extractDistinctiveTokens(a).isEmpty()
+        && extractDistinctiveTokens(b).isEmpty();
   }
 
   private static String extractNormalizedCityPrefix(IngatlanItem item) {
