@@ -64,7 +64,7 @@ public class ListingNormalizer implements RawListingNormalizer {
         .location(resolveLocation(raw, city))
         .detailsInfo(resolveDetailsInfo(raw, priceInfo))
         .discoveredAt(resolveTime(executionTime))
-        .propertyType(resolvePropertyType(raw))
+        .propertyType(resolvePropertyType(raw, criteria))
         .imageUrl(resolveImageUrl(raw, homepageUrl))
         .newConstruction(resolveIsNew(raw, canonicalUrl))
         .build();
@@ -217,6 +217,19 @@ public class ListingNormalizer implements RawListingNormalizer {
 
   public PropertyType resolvePropertyType(RawPropertyListing raw) {
     return PropertyTypeClassifier.resolve(raw);
+  }
+
+  private PropertyType resolvePropertyType(RawPropertyListing raw, SearchCriteria criteria) {
+    PropertyType resolved = PropertyTypeClassifier.resolve(raw);
+    if (resolved != PropertyType.EGYEB_ISMERETLEN) {
+      return resolved;
+    }
+    if (criteria != null
+        && criteria.getPropertyType() != null
+        && criteria.getPropertyType() != PropertyType.EGYEB_ISMERETLEN) {
+      return criteria.getPropertyType();
+    }
+    return resolved;
   }
 
   public ListingValidator getValidator() {

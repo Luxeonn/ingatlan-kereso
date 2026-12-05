@@ -38,9 +38,10 @@ final class PropertyTypeClassifier {
   private static final Pattern HOUSE_COMPOUND_PATTERN =
       Pattern.compile(
           "(?iuU)\\b(családi\\s*h(?:áz|á)?|csaladi\\s*h(?:az|a)?|ikerh(?:áz|az|á|a)?"
-              + "|sorh(?:áz|az|á|a)?|házrész|hazresz|kertes\\s*h(?:áz|á)?|kertes\\s*h(?:az|a)?"
+              + "|sorh(?:áz|az|á|a)?|lánch(?:áz|az|á|a)?|lanch(?:az|a)?|házrész|hazresz"
+              + "|kertes\\s*h(?:áz|á)?|kertes\\s*h(?:az|a)?|családi\\s*otthon|csaladi\\s*otthon"
               + "|paraszth(?:áz|az|á|a)?|nyaraló|nyaralo|üdülő|udulo"
-              + "|üdülőh(?:áz|á)?|uduloh(?:az|a)?"
+              + "|üdülőh(?:áz|á)?|uduloh(?:az|a)?|luxusrezidencia|rezidencia"
               + "|tanya|villa|hétvégi\\s*h(?:áz|á)?|hetvegi\\s*h(?:az|a)?)\\b");
 
   private static final Pattern FLAT_COMPOUND_PATTERN =

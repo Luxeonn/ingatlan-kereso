@@ -114,7 +114,7 @@ function buildRichDataset(): IngatlanItem[] {
       percentageBelowMedian: 21,
       referenceSampleSize: 8,
       referenceMedianPricePerSquareMeter: 1_068_000,
-      imageUrl: '',
+      imageUrl: 'https://images.example.invalid/rich-4.jpg',
       sourcesCount: 1,
       priceInfo: { amountMillion: 54, amountHuf: 54_000_000, rawText: '54 M Ft' },
       detailsInfo: { areaSquareMeters: 64, roomCount: 2, pricePerSquareMeter: 843_750 },
@@ -205,6 +205,7 @@ function buildGeometryDataset(): IngatlanItem[] {
       id: `rich-${n}`,
       url: `${template.url}-extra-${n}`,
       title: `${template.title} (#${n})`,
+      imageUrl: idx === 0 ? '' : template.imageUrl,
       sourcesCount: 1,
       sourceListings: undefined,
     }
@@ -331,10 +332,6 @@ async function assertBackdropBlurEnabled(locator: Locator, label: string): Promi
 }
 
 async function assertFallbackAndImageAssets(page: Page): Promise<void> {
-  const fallbackSvgs = page.locator('[data-testid="property-image-fallback"] svg')
-  expect(await fallbackSvgs.count()).toBeGreaterThan(0)
-  await expect(fallbackSvgs.first()).toBeVisible()
-
   const loadedImgs = page.locator('[data-testid="property-thumbnail"] img')
   const imgCount = Math.min(await loadedImgs.count(), 4)
   expect(imgCount).toBeGreaterThan(0)
@@ -345,6 +342,18 @@ async function assertFallbackAndImageAssets(page: Page): Promise<void> {
     })
     expect(ok, `Mocked thumbnail img[${i}] failed to load cleanly`).toBe(true)
   }
+
+  const fallbackSvgs = page.locator('[data-testid="property-image-fallback"] svg')
+  const excludeNoImageToggle = page.getByTestId('exclude-no-image-filter')
+  await expect(excludeNoImageToggle).toBeVisible()
+  await expect(fallbackSvgs).toHaveCount(0)
+
+  await excludeNoImageToggle.click()
+  await expect(fallbackSvgs.first()).toBeVisible()
+  expect(await fallbackSvgs.count()).toBeGreaterThan(0)
+
+  await excludeNoImageToggle.click()
+  await expect(fallbackSvgs).toHaveCount(0)
 }
 
 async function assertLightThemeAndLiquidGlassRubric(page: Page): Promise<void> {
@@ -453,6 +462,7 @@ async function runDesktopGeometryPass(page: Page, vp: ViewportSpec): Promise<voi
   const bulkActionBar = page.locator('main div:has(> [data-testid="filter-chips-row"])').first()
   const headerBox = await page.locator('header').first().boundingBox()
   const sidebarBox = await page.getByTestId('search-panel-container').boundingBox()
+  const presetsBox = await page.getByTestId('search-presets-bar').boundingBox()
   const statsBox = await page.getByTestId('market-stats-bar').boundingBox()
   const bulkBox = await bulkActionBar.boundingBox()
   const mainBoxOpen = await page.locator('main').boundingBox()
@@ -460,24 +470,29 @@ async function runDesktopGeometryPass(page: Page, vp: ViewportSpec): Promise<voi
 
   expect(headerBox).not.toBeNull()
   expect(sidebarBox).not.toBeNull()
+  expect(presetsBox).not.toBeNull()
   expect(mainBoxOpen).not.toBeNull()
   expect(firstCardBox).not.toBeNull()
 
   assertPairwiseNamedBoxes([
     { label: 'TopNavBar', box: headerBox },
     { label: 'FilterSidebar', box: sidebarBox },
+    { label: 'SearchPresetsBar', box: presetsBox },
     { label: 'MarketStatsBar', box: statsBox },
     { label: 'MainWorkspace', box: mainBoxOpen },
   ])
   assertPairwiseNamedBoxes([
     { label: 'TopNavBar', box: headerBox },
+    { label: 'SearchPresetsBar', box: presetsBox },
     { label: 'MarketStatsBar', box: statsBox },
     { label: 'BulkActionBar', box: bulkBox },
     { label: 'FirstPropertyCard', box: firstCardBox },
   ])
-  if (sidebarBox && statsBox && mainBoxOpen) {
+  if (sidebarBox && presetsBox && statsBox && mainBoxOpen) {
+    expect(Math.abs(presetsBox.x - sidebarBox.x)).toBeLessThanOrEqual(2)
+    expect(presetsBox.y).toBeGreaterThanOrEqual(sidebarBox.y + sidebarBox.height - 1)
     expect(Math.abs(statsBox.x - sidebarBox.x)).toBeLessThanOrEqual(2)
-    expect(statsBox.y).toBeGreaterThanOrEqual(sidebarBox.y + sidebarBox.height - 1)
+    expect(statsBox.y).toBeGreaterThanOrEqual(presetsBox.y + presetsBox.height - 1)
     expect(Math.abs(mainBoxOpen.y - sidebarBox.y)).toBeLessThanOrEqual(2)
   }
 
@@ -499,22 +514,36 @@ async function runDesktopGeometryPass(page: Page, vp: ViewportSpec): Promise<voi
 
   const collapsedSummaryBox = await collapsedSummary.boundingBox()
   const headerBoxCollapsed = await page.locator('header').first().boundingBox()
+  const presetsBoxCollapsed = await page.getByTestId('search-presets-bar').boundingBox()
   const statsBoxCollapsed = await page.getByTestId('market-stats-bar').boundingBox()
   const bulkBoxCollapsed = await bulkActionBar.boundingBox()
   const firstCardBoxCollapsed = await page.getByTestId('property-card').first().boundingBox()
   expect(collapsedSummaryBox).not.toBeNull()
-  if (sidebarBox && collapsedSummaryBox && statsBoxCollapsed && bulkBox && bulkBoxCollapsed) {
+  expect(presetsBoxCollapsed).not.toBeNull()
+  if (
+    sidebarBox &&
+    collapsedSummaryBox &&
+    presetsBoxCollapsed &&
+    statsBoxCollapsed &&
+    bulkBox &&
+    bulkBoxCollapsed
+  ) {
     expect(Math.abs(collapsedSummaryBox.x - sidebarBox.x)).toBeLessThanOrEqual(2)
     expect(collapsedSummaryBox.width).toBeLessThanOrEqual(64)
+    expect(presetsBoxCollapsed.width).toBeLessThanOrEqual(64)
     expect(statsBoxCollapsed.width).toBeLessThanOrEqual(64)
-    expect(statsBoxCollapsed.y).toBeGreaterThanOrEqual(
+    expect(presetsBoxCollapsed.y).toBeGreaterThanOrEqual(
       collapsedSummaryBox.y + collapsedSummaryBox.height - 1,
+    )
+    expect(statsBoxCollapsed.y).toBeGreaterThanOrEqual(
+      presetsBoxCollapsed.y + presetsBoxCollapsed.height - 1,
     )
     expect(Math.abs(bulkBoxCollapsed.y - bulkBox.y)).toBeLessThanOrEqual(2)
   }
   assertPairwiseNamedBoxes([
     { label: 'TopNavBar', box: headerBoxCollapsed },
     { label: 'CollapsedFilterSummary', box: collapsedSummaryBox },
+    { label: 'SearchPresetsBarCollapsed', box: presetsBoxCollapsed },
     { label: 'MarketStatsBar', box: statsBoxCollapsed },
     { label: 'BulkActionBar', box: bulkBoxCollapsed },
     { label: 'FirstPropertyCardCollapsed', box: firstCardBoxCollapsed },

@@ -8,6 +8,7 @@ import org.mapstruct.Named;
 import org.mapstruct.ReportingPolicy;
 import tools.jackson.databind.ObjectMapper;
 
+import ingatlanok.model.PresetUiFilters;
 import ingatlanok.model.SearchCriteria;
 import ingatlanok.model.SearchPreset;
 import ingatlanok.persistence.entity.SearchPresetEntity;
@@ -20,11 +21,13 @@ import ingatlanok.persistence.entity.SearchPresetEntity;
 public interface SearchPresetMapper {
 
   @Mapping(target = "criteria", source = "criteriaJson", qualifiedByName = "jsonToCriteria")
+  @Mapping(target = "uiFilters", source = "uiFiltersJson", qualifiedByName = "jsonToUiFilters")
   SearchPreset toModel(SearchPresetEntity entity, @Context ObjectMapper objectMapper);
 
   @Mapping(target = "id", ignore = true)
   @Mapping(target = "name", source = "name", qualifiedByName = "normalizePresetName")
   @Mapping(target = "criteriaJson", source = "criteria", qualifiedByName = "criteriaToJson")
+  @Mapping(target = "uiFiltersJson", source = "uiFilters", qualifiedByName = "uiFiltersToJson")
   @Mapping(target = "createdAt", ignore = true)
   @Mapping(target = "updatedAt", ignore = true)
   SearchPresetEntity toNewEntity(SearchPreset preset, @Context ObjectMapper objectMapper);
@@ -39,6 +42,9 @@ public interface SearchPresetMapper {
     }
     if (preset.criteria() != null) {
       entity.setCriteriaJson(criteriaToJson(preset.criteria(), objectMapper));
+    }
+    if (preset.uiFilters() != null) {
+      entity.setUiFiltersJson(uiFiltersToJson(preset.uiFilters(), objectMapper));
     }
   }
 
@@ -69,6 +75,31 @@ public interface SearchPresetMapper {
       return objectMapper.writeValueAsString(criteria);
     } catch (Exception e) {
       return "{}";
+    }
+  }
+
+  @Named("jsonToUiFilters")
+  default PresetUiFilters jsonToUiFilters(
+      String uiFiltersJson, @Context ObjectMapper objectMapper) {
+    if (uiFiltersJson == null || uiFiltersJson.isBlank()) {
+      return null;
+    }
+    try {
+      return objectMapper.readValue(uiFiltersJson, PresetUiFilters.class);
+    } catch (Exception e) {
+      return null;
+    }
+  }
+
+  @Named("uiFiltersToJson")
+  default String uiFiltersToJson(PresetUiFilters uiFilters, @Context ObjectMapper objectMapper) {
+    if (uiFilters == null) {
+      return null;
+    }
+    try {
+      return objectMapper.writeValueAsString(uiFilters);
+    } catch (Exception e) {
+      return null;
     }
   }
 }
