@@ -114,7 +114,7 @@ function buildRichDataset(): IngatlanItem[] {
       percentageBelowMedian: 21,
       referenceSampleSize: 8,
       referenceMedianPricePerSquareMeter: 1_068_000,
-      imageUrl: '',
+      imageUrl: 'https://images.example.invalid/rich-4.jpg',
       sourcesCount: 1,
       priceInfo: { amountMillion: 54, amountHuf: 54_000_000, rawText: '54 M Ft' },
       detailsInfo: { areaSquareMeters: 64, roomCount: 2, pricePerSquareMeter: 843_750 },

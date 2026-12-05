@@ -45,6 +45,7 @@ export function createMockIngatlanItem(overrides: Partial<IngatlanItem> = {}): I
     newConstruction: false,
     isBargain: false,
     sourcesCount: 1,
+    imageUrl: `https://dh.hu/images/${id}.jpg`,
     ...overrides,
   }
 }

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { useFilterStore, SORT_OPTIONS, DEFAULT_PORTALS } from '../store/useFilterStore'
+import { getStoredExcludeNoImage } from '../store/filterStoreHelpers'
 
 describe('useFilterStore', () => {
   const originalLocation = window.location
@@ -33,15 +34,27 @@ describe('useFilterStore', () => {
   })
 
   describe('initial state and options', () => {
-    it('initializes with default search criteria and sort options', () => {
+    it('initializes with default search criteria, excludeNoImage enabled, and sort options (#547)', () => {
       const state = useFilterStore.getState()
       expect(state.criteria.cities).toEqual(['Hajdúszoboszló'])
       expect(state.criteria.propertyType).toBe('HAZ')
       expect(state.criteria.minPriceMillion).toBe(70)
       expect(state.criteria.maxPriceMillion).toBe(120)
       expect(state.criteria.portals).toEqual(DEFAULT_PORTALS)
+      expect(state.excludeNoImage).toBe(true)
       expect(state.sortOption).toBe('price_asc')
       expect(SORT_OPTIONS).toHaveLength(5)
+    })
+
+    it('defaults getStoredExcludeNoImage to true when no preference is stored, and respects stored false (#547)', () => {
+      localStorage.removeItem('preferred_exclude_no_image')
+      expect(getStoredExcludeNoImage()).toBe(true)
+
+      localStorage.setItem('preferred_exclude_no_image', 'false')
+      expect(getStoredExcludeNoImage()).toBe(false)
+
+      localStorage.setItem('preferred_exclude_no_image', 'true')
+      expect(getStoredExcludeNoImage()).toBe(true)
     })
   })
 
@@ -174,7 +187,7 @@ describe('useFilterStore', () => {
       useFilterStore.getState().addCity('Debrecen')
       useFilterStore.getState().setOnlyBargain(true)
       useFilterStore.getState().setOnlyMultiSource(true)
-      useFilterStore.getState().setExcludeNoImage(true)
+      useFilterStore.getState().setExcludeNoImage(false)
       useFilterStore.getState().setSortOption('bargain_desc')
       useFilterStore.getState().setExcludeViewed(true)
 
@@ -185,9 +198,9 @@ describe('useFilterStore', () => {
       expect(state.onlyBargain).toBe(false)
       expect(state.onlyMultiSource).toBe(false)
       expect(state.excludeMultiSource).toBe(false)
-      expect(state.excludeNoImage).toBe(false)
+      expect(state.excludeNoImage).toBe(true)
       expect(localStorage.getItem('preferred_only_multi_source')).toBe('false')
-      expect(localStorage.getItem('preferred_exclude_no_image')).toBe('false')
+      expect(localStorage.getItem('preferred_exclude_no_image')).toBe('true')
       expect(state.sortOption).toBe('price_asc')
       expect(state.criteria.excludeViewed).toBe(false)
       expect(localStorage.getItem('preferred_sort_option')).toBe('price_asc')
@@ -199,7 +212,7 @@ describe('useFilterStore', () => {
 
     it('synchronizes state from URL query parameters via syncFromUrl', () => {
       setLocation(
-        'https://example.com/?cities=Debrecen,Nyíregyháza&type=lakas&minPrice=40&maxPrice=80&sort=price_desc&onlyBargain=true',
+        'https://example.com/?cities=Debrecen,Nyíregyháza&type=lakas&minPrice=40&maxPrice=80&sort=price_desc&onlyBargain=true&excludeNoImage=false',
       )
 
       useFilterStore.getState().syncFromUrl()
@@ -211,6 +224,7 @@ describe('useFilterStore', () => {
       expect(state.criteria.maxPriceMillion).toBe(80)
       expect(state.sortOption).toBe('price_desc')
       expect(state.onlyBargain).toBe(true)
+      expect(state.excludeNoImage).toBe(false)
     })
   })
 })
