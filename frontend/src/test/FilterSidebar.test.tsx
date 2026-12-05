@@ -2,11 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { FilterSidebar } from '../components/filters/FilterSidebar'
-import { CollapsedFilterSummary } from '../components/filters/CollapsedFilterSummary'
-import {
-  resolveCitiesSummary,
-  resolveTypeLabel,
-} from '../components/filters/filterSummaryHelpers'
+import { resolveTypeLabel } from '../components/filters/filterSummaryHelpers'
 import { useFilterStore } from '../store/useFilterStore'
 import { useUiStore } from '../store/useUiStore'
 
@@ -48,31 +44,22 @@ describe('FilterSidebar component', () => {
     expect(screen.getByRole('button', { name: /Ingatlanok Keresése/i })).toBeTruthy()
   })
 
-  it('collapses sidebar and displays CollapsedFilterSummary with expand action', () => {
-    const { unmount } = renderFilterSidebar(false)
+  it('collapses sidebar horizontally left into vertical rail and expands back in place', () => {
+    renderFilterSidebar(false)
+
+    const aside = screen.getByTestId('search-panel-container')
+    expect(aside.getAttribute('data-collapsed')).toBe('false')
+    expect(aside.className).toContain('w-[304px]')
 
     const toggleBtn = screen.getByRole('button', { name: /Összecsukás/i })
     fireEvent.click(toggleBtn)
 
     expect(useUiStore.getState().isFiltersCollapsed).toBe(true)
-    unmount()
-
-    const { criteria } = useFilterStore.getState()
-    render(
-      <CollapsedFilterSummary
-        citiesSummary={resolveCitiesSummary(criteria.cities, criteria.city)}
-        typeLabel={resolveTypeLabel(criteria.propertyType)}
-        minPriceMillion={criteria.minPriceMillion}
-        maxPriceMillion={criteria.maxPriceMillion}
-        minArea={criteria.minArea}
-        maxArea={criteria.maxArea}
-        portalsCount={criteria.portals.length}
-        onExpand={() => useUiStore.getState().setFiltersCollapsed(false)}
-      />,
-    )
+    expect(aside.getAttribute('data-collapsed')).toBe('true')
+    expect(aside.className).toContain('w-[56px]')
 
     const summary = screen.getByTestId('collapsed-filter-summary')
-    expect(summary).toBeTruthy()
+    expect(aside.contains(summary)).toBe(true)
     expect(summary.textContent).toContain('Hajdúszoboszló')
     expect(summary.textContent).toContain('Családi ház')
     expect(summary.textContent).toContain('70 - 120 M Ft')
@@ -82,6 +69,8 @@ describe('FilterSidebar component', () => {
     const expandBtn = screen.getByRole('button', { name: /Kibontás/i })
     fireEvent.click(expandBtn)
     expect(useUiStore.getState().isFiltersCollapsed).toBe(false)
+    expect(aside.getAttribute('data-collapsed')).toBe('false')
+    expect(aside.className).toContain('w-[304px]')
   })
 
   it('shows validation warning and disables submit when minPrice > maxPrice', () => {

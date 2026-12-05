@@ -2,8 +2,6 @@ import { lazy, Suspense, useEffect, useRef, useMemo, type FC } from 'react'
 import { TopNavBar } from './components/layout/TopNavBar'
 import { GlobalUndoToast } from './components/layout/WorkspaceChrome'
 import { FilterSidebar } from './components/filters/FilterSidebar'
-import { CollapsedFilterSummary } from './components/filters/CollapsedFilterSummary'
-import { resolveCitiesSummary, resolveTypeLabel } from './components/filters/filterSummaryHelpers'
 import { MarketStatsBar } from './components/kpi/MarketStatsBar'
 import { ListingsPanel } from './components/listings/ListingsPanel'
 import { ArchiveSubViewToolbar } from './components/archive/ArchiveSubViewToolbar'
@@ -255,26 +253,12 @@ export const App: FC = () => {
       />
 
       <div className="mx-auto flex w-full max-w-[1640px] items-start gap-5 px-6 py-5">
-        {!ui.isFiltersCollapsed && (
-          <FilterSidebar
-            onSearch={handleSearch}
-            isLoading={searchState.isLoading}
-          />
-        )}
+        <FilterSidebar
+          onSearch={handleSearch}
+          isLoading={searchState.isLoading}
+        />
 
         <main className="min-w-0 flex-1 space-y-4">
-          {ui.isFiltersCollapsed && (
-            <CollapsedFilterSummary
-              citiesSummary={resolveCitiesSummary(criteria.cities, criteria.city)}
-              typeLabel={resolveTypeLabel(criteria.propertyType)}
-              minPriceMillion={criteria.minPriceMillion}
-              maxPriceMillion={criteria.maxPriceMillion}
-              minArea={criteria.minArea}
-              maxArea={criteria.maxArea}
-              portalsCount={criteria.portals.length}
-              onExpand={() => ui.setFiltersCollapsed(false)}
-            />
-          )}
 
           {searchState.isError && (
             <SearchErrorBanner error={searchState.error} onRetry={handleSearch} />

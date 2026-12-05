@@ -480,10 +480,12 @@ async function runDesktopGeometryPass(page: Page, vp: ViewportSpec): Promise<voi
   await assertFallbackAndImageAssets(page)
   await maybeCaptureAuditScreenshot(page, `desktop-${vp.width}x${vp.height}-open.png`)
 
+  const sidebarContainer = page.getByTestId('search-panel-container')
   const sidebarToggleBtn = page.getByTestId('sidebar-toggle-btn')
   await expect(sidebarToggleBtn).toHaveAttribute('aria-expanded', 'true')
   await sidebarToggleBtn.click()
   await expect(sidebarToggleBtn).toHaveAttribute('aria-expanded', 'false')
+  await expect(sidebarContainer).toHaveCSS('width', '56px')
   const collapsedSummary = page.getByTestId('collapsed-filter-summary')
   await expect(collapsedSummary).toBeVisible()
   await expect(collapsedSummary.locator('div > button')).toHaveCount(5)
@@ -494,6 +496,12 @@ async function runDesktopGeometryPass(page: Page, vp: ViewportSpec): Promise<voi
   const statsBoxCollapsed = await page.getByTestId('market-stats-bar').boundingBox()
   const bulkBoxCollapsed = await bulkActionBar.boundingBox()
   const firstCardBoxCollapsed = await page.getByTestId('property-card').first().boundingBox()
+  expect(collapsedSummaryBox).not.toBeNull()
+  if (sidebarBox && collapsedSummaryBox && statsBox && statsBoxCollapsed) {
+    expect(Math.abs(collapsedSummaryBox.x - sidebarBox.x)).toBeLessThanOrEqual(2)
+    expect(collapsedSummaryBox.width).toBeLessThanOrEqual(64)
+    expect(Math.abs(statsBoxCollapsed.y - statsBox.y)).toBeLessThanOrEqual(2)
+  }
   assertPairwiseNamedBoxes([
     { label: 'TopNavBar', box: headerBoxCollapsed },
     { label: 'CollapsedFilterSummary', box: collapsedSummaryBox },
@@ -572,7 +580,8 @@ async function runDesktopGeometryPass(page: Page, vp: ViewportSpec): Promise<voi
       .getByRole('button', { name: /Szűrőpanel megnyitása|Szűrők módosítása|Kibontás/i })
       .click()
     await expect(page.getByTestId('sidebar-toggle-btn')).toHaveAttribute('aria-expanded', 'true')
-    await expect(page.getByTestId('search-panel-container')).toBeVisible()
+    await expect(sidebarContainer).toBeVisible()
+    await expect(sidebarContainer).toHaveCSS('width', '304px')
     await assertNoHorizontalOverflow(page, '1280x800 reduced-motion')
     await page.emulateMedia({ reducedMotion: 'no-preference' })
   }
