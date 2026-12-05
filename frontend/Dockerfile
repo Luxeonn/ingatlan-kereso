@@ -12,8 +12,10 @@ RUN npm run build
 # Stage 2: Minimal Nginx Alpine Slim runtime (without unused njs/xslt/geoip/image-filter modules)
 FROM nginx:1.27-alpine-slim
 
-# Apply latest Alpine security patches
-RUN apk upgrade --no-cache
+# Apply latest Alpine security patches and suppress verbose worker-startup notice logs
+ENV NGINX_ENTRYPOINT_QUIET_LOGS=1
+RUN apk upgrade --no-cache && \
+    sed -i 's|error_log  /var/log/nginx/error.log notice;|error_log  /var/log/nginx/error.log warn;|' /etc/nginx/nginx.conf
 
 # Copy custom Nginx reverse proxy and SPA configuration
 COPY nginx.conf /etc/nginx/conf.d/default.conf
