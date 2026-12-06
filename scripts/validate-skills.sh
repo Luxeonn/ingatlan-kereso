@@ -72,7 +72,10 @@ echo "--- [1/4] Validating relative Markdown links and file paths ---"
 
 DOC_FILES=(
   "README.md"
-  "gemini.md"
+  "AGENTS.md"
+  "src/AGENTS.md"
+  "frontend/AGENTS.md"
+  "tools/AGENTS.md"
   "CONTRIBUTING.md"
   "SECURITY.md"
   ".github/pull_request_template.md"
@@ -131,34 +134,37 @@ while IFS= read -r match; do
   f=$(echo "$match" | cut -d: -f1)
   l=$(echo "$match" | cut -d: -f2)
   log_fail "Banned token 'file://' found in Markdown file" "$f" "$l"
-done < <(grep -rnI 'file://' README.md gemini.md .github/ .agents/ docs/ 2>/dev/null || true)
+done < <(grep -rnI 'file://' README.md AGENTS.md src/AGENTS.md frontend/AGENTS.md tools/AGENTS.md .github/ .agents/ docs/ 2>/dev/null || true)
 
 while IFS= read -r match; do
   [ -n "$match" ] || continue
   f=$(echo "$match" | cut -d: -f1)
   l=$(echo "$match" | cut -d: -f2)
   log_fail "Obsolete workflow reference 'pr-review.yml' (use 'pr-build.yml')" "$f" "$l"
-done < <(grep -rnI 'pr-review\.yml' README.md gemini.md .github/ .agents/ docs/ 2>/dev/null || true)
+done < <(grep -rnI 'pr-review\.yml' README.md AGENTS.md src/AGENTS.md frontend/AGENTS.md tools/AGENTS.md .github/ .agents/ docs/ 2>/dev/null || true)
 
 while IFS= read -r match; do
   [ -n "$match" ] || continue
   f=$(echo "$match" | cut -d: -f1)
   l=$(echo "$match" | cut -d: -f2)
   log_fail "Banned reference 'WebDashboardHtml' (class decommissioned)" "$f" "$l"
-done < <(grep -rnI 'WebDashboardHtml' README.md gemini.md .github/ .agents/ src/ 2>/dev/null || true)
+done < <(grep -rnI 'WebDashboardHtml' README.md AGENTS.md src/AGENTS.md frontend/AGENTS.md tools/AGENTS.md .github/ .agents/ src/ 2>/dev/null || true)
 
 while IFS= read -r match; do
   [ -n "$match" ] || continue
   f=$(echo "$match" | cut -d: -f1)
   l=$(echo "$match" | cut -d: -f2)
   log_fail "Banned command 'mvn' (use Gradle: './gradlew')" "$f" "$l"
-done < <(grep -rnI -E '(mvn[[:space:]]|mvn test|mvn-compile)' README.md gemini.md .github/ .agents/ docs/ 2>/dev/null || true)
+done < <(grep -rnI -E '(mvn[[:space:]]|mvn test|mvn-compile)' README.md AGENTS.md src/AGENTS.md frontend/AGENTS.md tools/AGENTS.md .github/ .agents/ docs/ 2>/dev/null || true)
 
 BANNED_PERSISTENCE_FILES=(
   ".agents/agents/pr-reviewer/agent.md"
   ".github/pull_request_template.md"
   "README.md"
-  "gemini.md"
+  "AGENTS.md"
+  "src/AGENTS.md"
+  "frontend/AGENTS.md"
+  "tools/AGENTS.md"
 )
 
 for target in "${BANNED_PERSISTENCE_FILES[@]}"; do
@@ -363,15 +369,27 @@ else
   log_pass ".github/CODEOWNERS exists and assigns @Luxeonn"
 fi
 
-for agent_guide in "gemini.md"; do
+for agent_guide in "AGENTS.md" "src/AGENTS.md" "frontend/AGENTS.md" "tools/AGENTS.md"; do
   if [ ! -f "$agent_guide" ]; then
     log_fail "Agent guide missing: $agent_guide" "$agent_guide"
-  elif ! grep -qi "Non-Tampering" "$agent_guide"; then
-    log_fail "Agent guide '$agent_guide' must contain Non-Tampering governance rules" "$agent_guide"
   else
-    log_pass "Agent guide '$agent_guide' contains Non-Tampering governance rules"
+    log_pass "Agent guide exists: '$agent_guide'"
   fi
 done
+
+if [ -f "AGENTS.md" ]; then
+  if ! grep -qi "Non-Tampering" "AGENTS.md"; then
+    log_fail "Agent guide 'AGENTS.md' must contain Non-Tampering governance rules" "AGENTS.md"
+  else
+    log_pass "Agent guide 'AGENTS.md' contains Non-Tampering governance rules"
+  fi
+fi
+
+while IFS= read -r dup_gemini; do
+  [ -n "$dup_gemini" ] || continue
+  clean_dup="${dup_gemini#./}"
+  log_fail "Duplicate GEMINI.md/gemini.md detected alongside AGENTS.md (context budget hazard): $clean_dup" "$clean_dup"
+done < <(find . -maxdepth 3 -iname "gemini.md" -not -path "./.git/*" 2>/dev/null || true)
 
 # ------------------------------------------------------------------------------
 # 4. PR template compliance, banned review tokens & version alignment
@@ -415,7 +433,7 @@ while IFS= read -r match; do
   f=$(echo "$match" | cut -d: -f1)
   l=$(echo "$match" | cut -d: -f2)
   log_fail "Obsolete Spring Boot version '4.1.1' found (expected 4.1.2 per build.gradle.kts)" "$f" "$l"
-done < <(grep -rnI 'Spring Boot 4\.1\.1' README.md gemini.md SECURITY.md docs/ .agents/ .github/ 2>/dev/null || true)
+done < <(grep -rnI 'Spring Boot 4\.1\.1' README.md AGENTS.md src/AGENTS.md frontend/AGENTS.md tools/AGENTS.md SECURITY.md docs/ .agents/ .github/ 2>/dev/null || true)
 
 # 4.4 Execute PR compliance unit tests
 if command -v node >/dev/null 2>&1; then

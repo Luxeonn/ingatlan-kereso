@@ -72,7 +72,9 @@ jobs:
               - '.agents/**'
               - 'Dockerfile*'
               - 'docker-compose.yml'
-              - 'gemini.md'
+              - 'AGENTS.md'
+              - 'src/AGENTS.md'
+              - 'tools/AGENTS.md'
             openapi:
               - 'openapi/**'
               - 'src/main/java/ingatlanok/web/**'
@@ -86,7 +88,8 @@ jobs:
               - 'build.gradle.kts'
             governance:
               - 'CONTRIBUTING.md'
-              - 'gemini.md'
+              - 'AGENTS.md'
+              - '**/AGENTS.md'
               - 'docs/**'
               - '.agents/**'
               - 'scripts/**'

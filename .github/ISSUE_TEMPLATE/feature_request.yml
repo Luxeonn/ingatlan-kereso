@@ -8,7 +8,7 @@ body:
       value: |
         > [!IMPORTANT]
         > Köszönjük az új ötletet és javaslatot!
-        > Kérjük, győződj meg róla, hogy a javaslat összhangban van a projekt célkitűzéseivel és a [`gemini.md`](https://github.com/Luxeonn/ingatlan-kereso/blob/main/gemini.md) architektúrájával.
+        > Kérjük, győződj meg róla, hogy a javaslat összhangban van a projekt célkitűzéseivel és az [`AGENTS.md`](https://github.com/Luxeonn/ingatlan-kereso/blob/main/AGENTS.md) architektúrájával.
 
   - type: 'textarea'
     id: 'problem'
