@@ -20,7 +20,10 @@
 /scripts/ai-verify.sh @Luxeonn
 
 # 2. Agent Directives & Type-Safety Allowlists
-/gemini.md @Luxeonn
+/AGENTS.md @Luxeonn
+/src/AGENTS.md @Luxeonn
+/frontend/AGENTS.md @Luxeonn
+/tools/AGENTS.md @Luxeonn
 /CONTRIBUTING.md @Luxeonn
 /SECURITY.md @Luxeonn
 /.agents/ @Luxeonn
