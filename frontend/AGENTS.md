@@ -42,7 +42,7 @@ Scoped rules for `frontend/src/` and `frontend/e2e/` (React 19, TypeScript 5.9, 
 
 ## 4. Accessibility (WCAG 2.2 AA) & Hermetic Testing
 
-- **Accessible Micro-Interactions:** Follow [../Accessibility.md](../Accessibility.md). Status/category indicators (`<PropertyTypeBadge />`, `<BargainBadge />`, `<QualityScoreShield />`) must always include explicit accessible text/labels rather than relying on color alone. Manage floating popovers and drawers with keyboard Escape support, focus restoration, and `useOutsideDismiss`.
+- **Accessible Micro-Interactions (WCAG 2.2 AA):** Use semantic HTML (`<button>`, `<nav>`, `<main>`, `<form>`), contrast ≥ `4.5:1` (UI/focus ≥ `3:1`), explicit labels (`<label htmlFor>` / `aria-label`, `aria-hidden="true"` on decorative icons), and live regions (`role="alert"` / `role="status"`). Status/category indicators (`<PropertyTypeBadge />`, `<BargainBadge />`, `<QualityScoreShield />`) must include explicit text/labels rather than color alone. Manage floating popovers and drawers with keyboard Escape support, focus restoration, and `useOutsideDismiss`.
 - **Deterministic Offline Tests:**
   - **Unit & Component (`npm run test`):** Vitest + JSDOM + React Testing Library under `src/test/`. Reuse shared Object Mother factories in `src/test/testFixtures.ts` instead of ad-hoc inline mock objects.
   - **Browser E2E (`npm run test:e2e`):** Playwright tests in `e2e/` running deterministically against mocked/local endpoints without external portal network traffic.

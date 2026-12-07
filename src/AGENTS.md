@@ -26,7 +26,7 @@ Strict top-down dependency flow across `ingatlanok.*` (21 bytecode rules enforce
 
 ## 2. Business-Logic Invariants & Regression Test First
 
-Before modifying deduplication, price/area parsing, normalization, medians, bargains, or quality scoring, follow the mandatory **Red → Green** cycle in [../docs/business-logic-regression.md](../docs/business-logic-regression.md): write a failing offline test first, prove failure, then apply the minimal fix against the golden datasets (`src/test/resources/fixtures/golden/`).
+Before modifying deduplication, price/area parsing, normalization, medians, bargains, or quality scoring, follow the mandatory **Red → Green** cycle ([../docs/architecture.md](../docs/architecture.md)): write a failing offline test first, prove failure, then apply the minimal fix against the golden datasets (`src/test/resources/fixtures/golden/`).
 
 - **Canonical Normalization (`ListingNormalizer`):** Maps heterogeneous inputs to `PropertyType` (`LAKAS`, `HAZ`, `TELEK`, `GARAZS`, `IPARI_KERESKEDELMI`, `EGYEB_ISMERETLEN`) using Unicode-aware `(?iuU)` regexes and accessory negative lookaheads `(?!val|vel)` so *"lakás garázzsal"* stays `LAKAS`.
 - **Multi-Signal Deduplication (`DeduplicationEngine`, `core.dedup.*`):**
