@@ -1,7 +1,6 @@
 # Fullstack Type-Safety Exception Allowlist & Governance Registry
 
 - **Parent Issue**: GitHub Issue #404 (Umbrella Issue #398 — Fullstack Type Safety & Boundary Hardening)
-- **Canonical Audit Input**: [docs/architecture/type-safety/audit.md](audit.md) (Issue #399)
 - **Enforcement Scripts**: `scripts/validate-skills.sh`, `config/checkstyle/checkstyle.xml`, `frontend/eslint.config.js`, `src/test/java/ingatlanok/architecture/ArchitectureRulesTest.java`
 
 ---

@@ -22,6 +22,6 @@ Scoped rules for `tools/` (`sidecar-playwright.mjs`, `sidecar-playwright.test.mj
 ## 3. Security, Container Runtime & Verification
 
 - **SSRF Containment:** Restrict navigation strictly to `https://ingatlan.com` (`/lista/...`). Never accept arbitrary target origins via CLI flags.
-- **Minimal Dependencies & Docker Compatibility:** Keep `tools/package.json` minimal (`playwright-core` only) and honor `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` (used in the Alpine Docker image by non-root `appuser` with `/usr/bin/chromium-browser`; see [README.md](README.md)).
+- **Minimal Dependencies & Docker Compatibility:** Keep `tools/package.json` minimal (`playwright-core` only; install via `cd tools && npm ci`) and honor `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` (used in the Alpine Docker image by non-root `appuser` with `/usr/bin/chromium-browser`).
 - **Offline Unit Verification:** Cover any change to CLI parsing, URL slug building, DOM card extraction, pagination stop reasons, or timeout handling with deterministic offline tests in `tools/sidecar-playwright.test.mjs` and run:
   `node --test tools/sidecar-playwright.test.mjs`

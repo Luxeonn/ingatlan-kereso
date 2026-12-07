@@ -1,74 +1,27 @@
 # Közreműködői útmutató
 
-Ez az útmutató foglalja össze az **ingatlan-kereso** fejlesztési munkafolyamatát: az ágkezelést, commit-konvenciókat, kötelező helyi ellenőrzéseket, PR-szabályokat és az aktív CI/CD folyamatokat.
+## 1. Branch és commit szabályok
+- Közvetlen push a `main` és `develop` ágakra tilos; minden fejlesztés `develop`-ról induló `ik-<issue-szám>` ágon készül (`git worktree add -b ik-<id> ../worktrees/ik-<id> develop`).
+- Commit üzenetek és PR címek: angol **Conventional Commits** (`<type>(<scope>): <description>`).
 
-## 1. Branch-stratégia és Git Worktree
-
-Közvetlen push a `main` és `develop` ágakra **tilos**. Minden fejlesztés a `develop` ágról induló saját ágon vagy izolált worktree-ben készül, kötelezően `ik-<issue-szám>` elnevezéssel (ahol az `ik` az *ingatlan-kereső* rövidítése, pl. `ik-503` a `#503`-as issue esetén):
-
+## 2. Kötelező helyi ellenőrzések
 ```bash
-git worktree add -b ik-<id> ../worktrees/ik-<id> develop
-```
-
-Az ág típusát és leírását a Conventional Commits formátumú PR-cím, valamint a PR-leírás végén szereplő `Closes #<id>` hivatkozás hordozza.
-
-## 2. Commit üzenetek
-
-Minden commit angol nyelvű **Conventional Commits** formátumot követ:
-
-```text
-<type>(<scope>): <short imperative description>
-```
-
-Példák: `feat(search): add area filter`, `fix(portal): handle missing price on Jófogás`, `refactor(dedup): extract helper`, `docs: update README`.
-
-Logikai egységenként commitolj, és csak helyben ellenőrzött, tiszta állapotot pusholj (ne publikálj hibakereső „fixup” láncokat).
-
-## 3. Lokális ellenőrzés (push előtt kötelező)
-
-**Gyors összevont ellenőrzés:**
-
-```bash
+# Gyors összefoglaló
 bash scripts/ai-verify.sh --all
-```
 
-**Teljes backend kapu** *(Java 25, Checkstyle, ArchUnit, JUnit 5, JaCoCo ≥ 80%, javasolt ≥ 82%)*:
-
-```bash
+# Teljes backend (Checkstyle, ArchUnit, JUnit 5, JaCoCo >= 80%)
 ./gradlew checkstyleMain checkstyleTest test jacocoTestReport jacocoTestCoverageVerification check bootJar
-```
 
-**Teljes frontend kapu** *(OpenAPI típusgenerálás, TypeScript, ESLint, Vitest, Vite build, Playwright E2E)*:
-
-```bash
+# Teljes frontend (OpenAPI, TypeScript, ESLint, Vitest, build, E2E)
 cd frontend && npm run generate-api && npm run typecheck && npm run lint && npm run test && npm run build
-npm run test:e2e
-```
 
-**Guardrail és PR-megfelelőség ellenőrzése:**
-
-```bash
+# Governance és PR-megfelelőség
 bash scripts/validate-skills.sh -v
 node scripts/verify-pr-compliance.mjs --body-file pr_body.md --diff-base origin/develop -v
 ```
 
-## 4. Pull Request és Issue folyamat
-
-- **PR cím és címke:** Angol nyelvű Conventional Commit cím + megfelelő címke (`enhancement`, `bug`, `documentation`).
-- **PR leírás:** Tömör magyar szöveg **BOM nélküli UTF-8** fájlban (`gh pr create --body-file ...`), a [`.github/pull_request_template.md`](.github/pull_request_template.md) két szekciójával (`## 🎯 Miért készült?`, `## 🛠️ Mit módosít / Mit javít?`) és záró hivatkozással (`Closes #<id>` / `Fixes #<id>`). Ha `presentation/*Dto.java` változik, az [`openapi/api-spec.yaml`](openapi/api-spec.yaml) és a `frontend/src/types/generated-api.ts` fájlokat is frissíteni kell.
-- **Review és merge:** Saját PR merge-elése (`gh pr merge`) tilos; az összevonást a karbantartó végzi zöld CI után.
-- **Issue sablonok:** Hibákhoz [`.github/ISSUE_TEMPLATE/bug_report.yml`](.github/ISSUE_TEMPLATE/bug_report.yml) (`fix: ...`, `bug`), fejlesztésekhez [`.github/ISSUE_TEMPLATE/feature_request.yml`](.github/ISSUE_TEMPLATE/feature_request.yml) (`feat: ...`, `enhancement`).
-
-## 5. Aktív CI/CD Workflow-k és AppSec
-
-| Workflow | Esemény | Ellenőrzés / Feladat |
-| :--- | :--- | :--- |
-| `ci.yml` (**CI Build**) | Push / PR (`develop`, `main`) | Gitleaks, OpenAPI drift, frontend + Playwright E2E, backend (Checkstyle, ArchUnit, JUnit 5, JaCoCo ≥ 80%, smoke test), Trivy, `validate-skills.sh` |
-| `pr-build.yml` (**PR build**) | PR (`develop`, `main`) | Conventional Commit / verziószám alapú PR cím ellenőrzése |
-| `pr-compliance.yml` (**PR Compliance**) | PR (`develop`, `main`) | 2 magyar szekció, `Closes #`, OpenAPI DTO szinkron (`verify-pr-compliance.mjs`), `validate-skills.sh` |
-| `pr-guards.yml` (**PR Guards**) | PR (`develop`) | Ellenőrzi, hogy a PR ág naprakész-e a `develop` ághoz képest |
-| `images.yml` (**Docker Build**) | Push (`develop`) | Teljes `ci.yml` futtatás után `:latest` képek publikálása GHCR-re |
-| `release.yml` (**Docker Release**) | Manuális, **kizárólag `main`** | Verziózott SemVer képek (`:x.y.z`), `v*` Git tag és GitHub Release létrehozása |
-| `dependency-submission.yml` | Push / Manuális | Gradle függőségi gráf beküldése a GitHub Dependency Graph felé |
-
-- **AppSec alapszabály:** Minden kimenő portál HTTP hívást a [`HttpFetcher`](src/main/java/ingatlanok/common/HttpFetcher.java) osztályon keresztül kell futtatni. Sérülékenységet tilos nyilvános issue-ban közölni — kövesd a [`SECURITY.md`](SECURITY.md) eljárását.
+## 3. Pull Request és biztonság
+- **PR leírás:** Tömör magyar szöveg (UTF-8, BOM nélkül) a [`.github/pull_request_template.md`](.github/pull_request_template.md) két szekciójával (`## 🎯 Miért készült?`, `## 🛠️ Mit módosít / Mit javít?`) és `Closes #<id>` hivatkozással. DTO módosításkor frissítsd az [`openapi/api-spec.yaml`](openapi/api-spec.yaml) és `frontend/src/types/generated-api.ts` fájlokat.
+- **Merge:** Saját PR merge-elése (`gh pr merge`) tilos.
+- **Kötelező önellenőrzés (PR előtt):** (1) multi-source árképzés csak `getEffectivePrice`/`getEffectiveSqmPrice` segítségével, (2) többvárosos / részleges portálhiba hibatűrő kezelése, (3) végpont-DTO ↔ OpenAPI ↔ `generated-api.ts` szinkron, (4) offline tesztek és nulla `synchronized` a produkciós Java kódban.
+- **AppSec:** Kimenő portál HTTP hívások kizárólag a [`HttpFetcher`](src/main/java/ingatlanok/common/HttpFetcher.java)-en át mehetnek. Sérülékenységet ne nyilvános issue-ban jelents — lásd: [`SECURITY.md`](SECURITY.md).
