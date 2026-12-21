@@ -5,10 +5,10 @@ buildscript {
     configurations.classpath {
         resolutionStrategy {
             // Bump buildscript transitive dependencies above plugin defaults (CVE pins)
-            force("org.apache.httpcomponents.core5:httpcore5:5.5") // 5.4.4 -> 5.5
-            force("org.apache.httpcomponents.core5:httpcore5-h2:5.5") // 5.4.4 -> 5.5
-            force("tools.jackson.core:jackson-core:3.3.0") // 3.1.8 -> 3.3.0
-            force("tools.jackson.core:jackson-databind:3.3.0") // 3.1.8 -> 3.3.0
+            force("org.apache.httpcomponents.core5:httpcore5:5.5.1") // 5.4.4 -> 5.5.1
+            force("org.apache.httpcomponents.core5:httpcore5-h2:5.5.1") // 5.4.4 -> 5.5.1
+            force("tools.jackson.core:jackson-core:3.3.1") // 3.1.8 -> 3.3.1
+            force("tools.jackson.core:jackson-databind:3.3.1") // 3.1.8 -> 3.3.1
         }
     }
 }
@@ -51,7 +51,7 @@ val archunitVersion = "1.5.1"
 dependencies {
     constraints {
         // Track Tomcat embed CVE pin (enforced via extra["tomcat.version"] above BOM 11.0.27 -> 11.0.29)
-        implementation("org.apache.tomcat.embed:tomcat-embed-core:11.0.29")
+        implementation("org.apache.tomcat.embed:tomcat-embed-core:11.0.30")
     }
     implementation("org.springframework.boot:spring-boot-starter-web")
     implementation("org.springframework.boot:spring-boot-starter-validation")
@@ -140,7 +140,7 @@ checkstyle {
 configurations.matching { it.name.startsWith("checkstyle") }.configureEach {
     resolutionStrategy {
         // Bump Checkstyle plugin transitive dependencies above tool defaults (CVE pins)
-        force("org.codehaus.plexus:plexus-utils:4.2.0") // 3.3.0 -> 4.2.0
+        force("org.codehaus.plexus:plexus-utils:4.3.0") // 3.3.0 -> 4.3.0
         force("commons-beanutils:commons-beanutils:1.11.0") // 1.10.1 -> 1.11.0
         force("com.google.guava:guava:33.8.0-jre") // 33.4.0-jre -> 33.8.0-jre (CVE-2026-102554)
     }
